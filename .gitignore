@@ -1,0 +1,7 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+/build/
+debug.keystore
+assets/int_rumah/kenney_furniture-kit/
+assets/archive/

@@ -1,0 +1,64 @@
+[gd_scene format=3 uid="uid://cxegj63nai5ug"]
+
+[sub_resource type="GDScript" id="GDScript_7dm0k"]
+script/source = "extends Node2D
+
+var uang = 0
+
+func _ready():
+	$CanvasLayer/Label.text = \"Uang: Rp 0\"
+	$CanvasLayer/Label.position = Vector2(20, 15)
+	$CanvasLayer/Button.text = \"Layani Pembeli (+Rp 5000)\"
+	$CanvasLayer/Button.position = Vector2(20, 50)
+	$CanvasLayer/Button.pressed.connect(_on_tombol_diklik)
+
+func _on_tombol_diklik():
+	uang += 5000
+	$CanvasLayer/Label.text = \"Uang: Rp \" + str(uang)
+"
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_ig7tw"]
+load_path = "res://.godot/imported/bg_warung.svg-a334893657c6b95c782b98aafacac7ea.ctex"
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_0xm2m"]
+load_path = "res://.godot/imported/meja_warung.png-bd0566841019bf7120cbc58afd4b5c2a.ctex"
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_h2yge"]
+load_path = "res://.godot/imported/penjaga_warung.png-88b3aeab6440b945270002b565a1fc12.ctex"
+
+[sub_resource type="GDScript" id="GDScript_1bvp3"]
+script/source = "extends Sprite2D
+
+var kecepatan = 300.0
+
+func _process(delta):
+	var arah = Input.get_vector(\"ui_left\", \"ui_right\", \"ui_up\", \"ui_down\")
+	position += arah * kecepatan * delta
+"
+
+[node name="Node2D" type="Node2D" unique_id=566373471]
+position = Vector2(-1, -2)
+script = SubResource("GDScript_7dm0k")
+
+[node name="BgWarung" type="Sprite2D" parent="." unique_id=977441314]
+position = Vector2(574, 327)
+texture = SubResource("CompressedTexture2D_ig7tw")
+
+[node name="MejaWarung" type="Sprite2D" parent="." unique_id=416235689]
+position = Vector2(830, 293)
+texture = SubResource("CompressedTexture2D_0xm2m")
+
+[node name="Icon" type="Sprite2D" parent="." unique_id=179362679]
+position = Vector2(591, 333)
+texture = SubResource("CompressedTexture2D_h2yge")
+script = SubResource("GDScript_1bvp3")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=552771794]
+
+[node name="Label" type="Label" parent="CanvasLayer" unique_id=2118015361]
+offset_right = 40.0
+offset_bottom = 23.0
+
+[node name="Button" type="Button" parent="CanvasLayer" unique_id=29519362]
+offset_right = 8.0
+offset_bottom = 8.0
