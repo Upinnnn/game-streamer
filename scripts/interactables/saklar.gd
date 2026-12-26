@@ -63,7 +63,7 @@ func _ready():
 	label_info.add_theme_color_override("font_color", Color(1, 1, 1))
 	ui_panel.add_child(label_info)
 
-	# 1. Setup lampu_neon (1 OmniLight lebar agar super ringan di HP Android tanpa lag!)
+	# 1. Setup lampu_neon (gelombang detak jantung - warna merah/ungu neon)
 	if neon != null:
 		neon_mat = StandardMaterial3D.new()
 		neon_mat.albedo_color = Color(0.95, 0.85, 0.85)
@@ -75,9 +75,10 @@ func _ready():
 		if mesh_node is MeshInstance3D:
 			mesh_node.set_surface_override_material(0, neon_mat)
 
-		_tambah_rgb_light(neon, Vector3(0.0, 0.0, 0.5), Color(0.95, 0.26, 1.0), 2.1, 6.2)
+		for x_pos in [-1.1, 0.0, 1.1]:
+			_tambah_rgb_light(neon, Vector3(x_pos, 0.0, 0.35), Color(0.92, 0.25, 1.0), 1.6, 4.2)
 
-	# 2. Setup led_atas (garis LED biru di pinggir atas kedua dinding - 1 OmniLight cyan luas)
+	# 2. Setup led_atas (garis LED biru di pinggir atas kedua dinding)
 	if led_atas != null:
 		led_atas_mat = StandardMaterial3D.new()
 		led_atas_mat.albedo_color = Color(0.88, 0.94, 1.0)
@@ -89,15 +90,33 @@ func _ready():
 		if led_mesh is MeshInstance3D:
 			led_mesh.set_surface_override_material(0, led_atas_mat)
 
-		_tambah_rgb_light(led_atas, Vector3(-2.5, 3.2, -2.5), Color(0.18, 0.72, 1.0), 1.9, 9.5)
+		var titik_lampu = [
+			Vector3(-3.5, 3.6, -5.2),
+			Vector3(0.0, 3.6, -5.2),
+			Vector3(3.5, 3.6, -5.2),
+			Vector3(-5.2, 3.6, -3.5),
+			Vector3(-5.2, 3.6, 0.0),
+			Vector3(-5.2, 3.6, 3.5)
+		]
+		for pos in titik_lampu:
+			_tambah_rgb_light(led_atas, pos, Color(0.18, 0.68, 1.0), 1.3, 5.5)
 
-	# 3. Cahaya pink-ungu area kasur & lemari
+	# 3. Pancaran cahaya ungu/pink lembut di rak_dinding & lemari_led saat gelap!
+	if rak_dinding != null:
+		_tambah_rgb_light(rak_dinding, Vector3(0, 0.0, 0.45), Color(0.95, 0.28, 1.0), 1.2, 3.2)
+
+	if lemari_led != null:
+		_tambah_rgb_light(lemari_led, Vector3(0, 1.4, 0.55), Color(0.92, 0.25, 1.0), 1.4, 3.6)
+
+	# 4. Lampu LED biru di belakang headboard & LED pink kolong kasur_modern!
 	if kasur_modern != null:
-		_tambah_rgb_light(kasur_modern, Vector3(-0.3, 0.8, 0.1), Color(1.0, 0.30, 0.88), 1.5, 5.0)
+		_tambah_rgb_light(kasur_modern, Vector3(0, 1.05, -0.95), Color(0.18, 0.72, 1.0), 1.1, 2.8)
+		_tambah_rgb_light(kasur_modern, Vector3(-1.05, 0.15, 0.1), Color(1.0, 0.30, 0.85), 1.2, 2.6)
 
-	# 4. Cahaya RGB ungu-biru area pc_setup
+	# 5. Cahaya RGB pink-ungu & biru dari pc_setup saat lampu kamar dimatikan!
 	if pc_setup != null:
-		_tambah_rgb_light(pc_setup, Vector3(-0.2, 1.2, 0.35), Color(0.68, 0.36, 1.0), 1.7, 5.2)
+		_tambah_rgb_light(pc_setup, Vector3(0.1, 1.2, 0.3), Color(0.85, 0.32, 1.0), 1.4, 3.5)
+		_tambah_rgb_light(pc_setup, Vector3(-0.9, 1.1, 0.2), Color(0.25, 0.78, 1.0), 1.1, 3.2)
 
 func _tambah_rgb_light(parent_n: Node3D, pos: Vector3, col: Color, max_en: float, rng: float):
 	# Tetap visible=true dengan energy=0.0 agar GPU Android tidak recompile shader (anti-lag!)
