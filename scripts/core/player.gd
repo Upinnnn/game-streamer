@@ -9,11 +9,22 @@ var tampilkan_joystick = true
 # Virtual Joystick (untuk layar sentuh HP Android & bisa dites drag pakai mouse di PC!)
 var joy_layer: CanvasLayer
 var joy_base: Control
+var joy_ring: PanelContainer
 var joy_knob: PanelContainer
 var joy_vec: Vector2 = Vector2.ZERO
 var joy_active: bool = false
 var joy_touch_idx: int = -1
 const JOY_RADIUS: float = 46.0
+
+# Mode Edit Posisi & Ukuran Analog
+var mode_edit_joy: bool = false
+var edit_dragging: bool = false
+var edit_drag_offset: Vector2 = Vector2.ZERO
+var joy_custom_pos: Vector2 = Vector2(-1, -1) # (-1,-1) = default kiri bawah
+var joy_scale_val: float = 1.0
+var edit_toolbar: PanelContainer
+var lbl_edit_scale: Label
+var _on_edit_done_cb: Callable
 
 func _ready():
 	_muat_semua_animasi(anim)
@@ -38,16 +49,16 @@ func _buat_joystick_ui():
 	joy_layer.add_child(joy_base)
 
 	# Lingkaran Luar Joystick (Glassmorphism)
-	var ring = PanelContainer.new()
-	ring.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	joy_ring = PanelContainer.new()
+	joy_ring.set_anchors_preset(Control.PRESET_FULL_RECT)
+	joy_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var rs = StyleBoxFlat.new()
 	rs.bg_color = Color(0.06, 0.08, 0.14, 0.45)
 	rs.border_color = Color(0.35, 0.85, 1.0, 0.65)
 	rs.set_border_width_all(3)
 	rs.set_corner_radius_all(72)
-	ring.add_theme_stylebox_override("panel", rs)
-	joy_base.add_child(ring)
+	joy_ring.add_theme_stylebox_override("panel", rs)
+	joy_base.add_child(joy_ring)
 
 	# Tombol Tengah (Knob)
 	joy_knob = PanelContainer.new()
@@ -65,13 +76,160 @@ func _buat_joystick_ui():
 	joy_knob.add_theme_stylebox_override("panel", ks)
 	joy_base.add_child(joy_knob)
 
+	_buat_toolbar_edit_joy()
+
+func _buat_toolbar_edit_joy():
+	edit_toolbar = PanelContainer.new()
+	edit_toolbar.anchor_left = 0.5
+	edit_toolbar.anchor_right = 0.5
+	edit_toolbar.anchor_top = 0.0
+	edit_toolbar.anchor_bottom = 0.0
+	edit_toolbar.offset_left = -255
+	edit_toolbar.offset_right = 255
+	edit_toolbar.offset_top = 18
+	edit_toolbar.offset_bottom = 78
+	edit_toolbar.visible = false
+	var ts = StyleBoxFlat.new()
+	ts.bg_color = Color(0.06, 0.07, 0.12, 0.94)
+	ts.border_color = Color(1.0, 0.82, 0.25, 0.90)
+	ts.set_border_width_all(2)
+	ts.set_corner_radius_all(14)
+	ts.content_margin_left = 14
+	ts.content_margin_right = 14
+	ts.content_margin_top = 8
+	ts.content_margin_bottom = 8
+	edit_toolbar.add_theme_stylebox_override("panel", ts)
+	joy_layer.add_child(edit_toolbar)
+
+	var h = HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 8)
+	edit_toolbar.add_child(h)
+
+	var l_tip = Label.new()
+	l_tip.text = "Geser Analog  |"
+	l_tip.add_theme_font_size_override("font_size", 13)
+	l_tip.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
+	h.add_child(l_tip)
+
+	var b_min = Button.new()
+	b_min.text = " - "
+	b_min.pressed.connect(func(): _ubah_ukuran_joy(-0.1))
+	h.add_child(b_min)
+
+	lbl_edit_scale = Label.new()
+	lbl_edit_scale.text = "100%"
+	lbl_edit_scale.custom_minimum_size = Vector2(44, 0)
+	lbl_edit_scale.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_edit_scale.add_theme_font_size_override("font_size", 13)
+	h.add_child(lbl_edit_scale)
+
+	var b_plus = Button.new()
+	b_plus.text = " + "
+	b_plus.pressed.connect(func(): _ubah_ukuran_joy(0.1))
+	h.add_child(b_plus)
+
+	var b_reset = Button.new()
+	b_reset.text = " ↺ Reset "
+	b_reset.pressed.connect(func():
+		joy_custom_pos = Vector2(-1, -1)
+		joy_scale_val = 1.0
+		terapkan_layout_joy(joy_custom_pos, joy_scale_val)
+	)
+	h.add_child(b_reset)
+
+	var b_ok = Button.new()
+	b_ok.text = " ✓ Simpan "
+	var bs = StyleBoxFlat.new()
+	bs.bg_color = Color(0.16, 0.68, 0.38, 1.0)
+	bs.set_corner_radius_all(8)
+	bs.content_margin_left = 10; bs.content_margin_right = 10
+	bs.content_margin_top = 4; bs.content_margin_bottom = 4
+	b_ok.add_theme_stylebox_override("normal", bs)
+	b_ok.pressed.connect(_selesai_edit_joy)
+	h.add_child(b_ok)
+
+func _ubah_ukuran_joy(delta_s: float):
+	joy_scale_val = clamp(round((joy_scale_val + delta_s) * 10.0) / 10.0, 0.7, 1.4)
+	terapkan_layout_joy(joy_custom_pos, joy_scale_val)
+
+func terapkan_layout_joy(pos_kustom: Vector2, skala: float):
+	joy_custom_pos = pos_kustom
+	joy_scale_val = clamp(skala, 0.7, 1.4)
+	if joy_base == null:
+		return
+	var sz = 144.0 * joy_scale_val
+	var knob_sz = 56.0 * joy_scale_val
+	if pos_kustom.x >= 0.0 and pos_kustom.y >= 0.0:
+		joy_base.anchor_left = 0.0
+		joy_base.anchor_right = 0.0
+		joy_base.anchor_top = 0.0
+		joy_base.anchor_bottom = 0.0
+		var vp_sz = get_viewport().get_visible_rect().size
+		var px = clamp(pos_kustom.x, 8.0, max(8.0, vp_sz.x - sz - 8.0))
+		var py = clamp(pos_kustom.y, 8.0, max(8.0, vp_sz.y - sz - 8.0))
+		joy_base.offset_left = px
+		joy_base.offset_top = py
+		joy_base.offset_right = px + sz
+		joy_base.offset_bottom = py + sz
+	else:
+		joy_base.anchor_left = 0.0
+		joy_base.anchor_right = 0.0
+		joy_base.anchor_top = 1.0
+		joy_base.anchor_bottom = 1.0
+		joy_base.offset_left = 34.0
+		joy_base.offset_right = 34.0 + sz
+		joy_base.offset_bottom = -34.0
+		joy_base.offset_top = -34.0 - sz
+	if joy_knob != null:
+		joy_knob.custom_minimum_size = Vector2(knob_sz, knob_sz)
+		joy_knob.size = Vector2(knob_sz, knob_sz)
+		joy_knob.position = Vector2((sz - knob_sz) * 0.5, (sz - knob_sz) * 0.5)
+	if lbl_edit_scale != null:
+		lbl_edit_scale.text = str(int(round(joy_scale_val * 100.0))) + "%"
+
+func mulai_edit_joystick(on_done: Callable):
+	mode_edit_joy = true
+	edit_dragging = false
+	_on_edit_done_cb = on_done
+	_reset_joystick()
+	if joy_layer != null:
+		joy_layer.layer = 60
+	if joy_base != null:
+		joy_base.visible = true
+		joy_base.mouse_default_cursor_shape = Control.CURSOR_DRAG
+	if edit_toolbar != null:
+		edit_toolbar.visible = true
+	if joy_ring != null:
+		var rs = joy_ring.get_theme_stylebox("panel") as StyleBoxFlat
+		if rs != null:
+			rs.border_color = Color(1.0, 0.82, 0.25, 1.0)
+	terapkan_layout_joy(joy_custom_pos, joy_scale_val)
+
+func _selesai_edit_joy():
+	mode_edit_joy = false
+	edit_dragging = false
+	if joy_layer != null:
+		joy_layer.layer = 8
+	if joy_base != null:
+		joy_base.mouse_default_cursor_shape = Control.CURSOR_ARROW
+	if edit_toolbar != null:
+		edit_toolbar.visible = false
+	if joy_ring != null:
+		var rs = joy_ring.get_theme_stylebox("panel") as StyleBoxFlat
+		if rs != null:
+			rs.border_color = Color(0.35, 0.85, 1.0, 0.65)
+	if _on_edit_done_cb.is_valid():
+		_on_edit_done_cb.call(joy_custom_pos, joy_scale_val)
+
 func _update_knob_pos(local_pos: Vector2):
 	var center = joy_base.size * 0.5
+	var max_r = JOY_RADIUS * joy_scale_val
 	var delta_v = local_pos - center
-	if delta_v.length() > JOY_RADIUS:
-		delta_v = delta_v.normalized() * JOY_RADIUS
+	if delta_v.length() > max_r:
+		delta_v = delta_v.normalized() * max_r
 	joy_knob.position = center + delta_v - joy_knob.size * 0.5
-	joy_vec = delta_v / JOY_RADIUS
+	joy_vec = delta_v / max_r
 
 func _reset_joystick():
 	joy_active = false
@@ -81,6 +239,18 @@ func _reset_joystick():
 		joy_knob.position = (joy_base.size - joy_knob.size) * 0.5
 
 func _on_joy_input(event):
+	if mode_edit_joy:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				edit_dragging = true
+				edit_drag_offset = event.position
+			else:
+				edit_dragging = false
+		elif event is InputEventMouseMotion and edit_dragging:
+			var new_pos = joy_base.global_position + event.position - edit_drag_offset
+			terapkan_layout_joy(new_pos, joy_scale_val)
+		return
+
 	if sedang_tidur:
 		_reset_joystick()
 		return
@@ -122,8 +292,8 @@ func _muat_semua_animasi(ap: AnimationPlayer):
 
 func _physics_process(delta):
 	if joy_base != null:
-		joy_base.visible = tampilkan_joystick and (not sedang_tidur)
-	if sedang_tidur:
+		joy_base.visible = mode_edit_joy or (tampilkan_joystick and (not sedang_tidur))
+	if sedang_tidur or mode_edit_joy:
 		if joy_active:
 			_reset_joystick()
 		return

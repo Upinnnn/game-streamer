@@ -22,10 +22,10 @@ const WALLPAPERS = [
 ]
 
 const MENU_GOMAKAN = [
-	["Kopi Susu Gula Aren", 12000, 20, "Bikin mata melek pas live!"],
-	["Mie Instan + Telor", 15000, 28, "Makanan wajib anak kos & streamer."],
-	["Nasi Goreng Spesial", 22000, 42, "Kenyang maksimal sampai subuh!"],
-	["Energy Drink RGB", 28000, 58, "Stamina ngebut buat maraton live!"]
+	["Kopi Susu Gula Aren", 12000, 20, "Bikin mata melek pas live!", "kopi_susu"],
+	["Mie Instan + Telor", 15000, 28, "Makanan wajib anak kos & streamer.", "mie_instan"],
+	["Nasi Goreng Spesial", 22000, 42, "Kenyang maksimal sampai subuh!", "nasi_goreng"],
+	["Energy Drink RGB", 28000, 58, "Stamina ngebut buat maraton live!", "energy_rgb"]
 ]
 
 var root_node: Node
@@ -111,23 +111,35 @@ func _buat_ui_hp():
 	ui_layer.layer = 18
 	add_child(ui_layer)
 
-	# 1. Tombol Pill Mini di Pojok Kanan Bawah HUD ([TAB] Buka HP)
+	# 1. Tombol Ikon HP Mini di Pojok Kanan Bawah HUD (tanpa teks, langsung touch/klik!)
 	btn_toggle_hp = Button.new()
-	btn_toggle_hp.text = " 📱  HP [TAB] "
+	btn_toggle_hp.text = ""
+	btn_toggle_hp.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn_toggle_hp.anchor_left = 1.0
 	btn_toggle_hp.anchor_right = 1.0
 	btn_toggle_hp.anchor_top = 1.0
 	btn_toggle_hp.anchor_bottom = 1.0
-	btn_toggle_hp.offset_left = -146
+	btn_toggle_hp.offset_left = -88
 	btn_toggle_hp.offset_right = -20
-	btn_toggle_hp.offset_top = -62
-	btn_toggle_hp.offset_bottom = -20
-	btn_toggle_hp.add_theme_stylebox_override("normal", _st(Color(0.08, 0.09, 0.14, 0.90), Color(0.95, 0.72, 0.28, 0.85), 14, 2, 12, 6))
-	btn_toggle_hp.add_theme_stylebox_override("hover", _st(Color(0.14, 0.16, 0.24, 0.98), Color(1.0, 0.84, 0.42, 1.0), 14, 2, 12, 6))
-	btn_toggle_hp.add_theme_color_override("font_color", Color(1, 1, 1))
-	btn_toggle_hp.add_theme_font_size_override("font_size", 14)
+	btn_toggle_hp.offset_top = -90
+	btn_toggle_hp.offset_bottom = -22
+	btn_toggle_hp.add_theme_stylebox_override("normal", _st(Color(0.08, 0.09, 0.14, 0.85), Color(0.95, 0.76, 0.30, 0.85), 18, 2, 8, 8))
+	btn_toggle_hp.add_theme_stylebox_override("hover", _st(Color(0.15, 0.17, 0.25, 0.96), Color(1.0, 0.86, 0.45, 1.0), 18, 2, 8, 8))
+	btn_toggle_hp.add_theme_stylebox_override("pressed", _st(Color(0.12, 0.14, 0.20, 0.98), Color(1.0, 0.86, 0.45, 1.0), 18, 2, 8, 8))
 	btn_toggle_hp.pressed.connect(toggle_hp)
 	ui_layer.add_child(btn_toggle_hp)
+
+	var ico_hp = TextureRect.new()
+	ico_hp.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ico_hp.offset_left = 8
+	ico_hp.offset_right = -8
+	ico_hp.offset_top = 6
+	ico_hp.offset_bottom = -6
+	ico_hp.texture = load("res://assets/ui/phone/btn_hp_icon.png")
+	ico_hp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ico_hp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ico_hp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn_toggle_hp.add_child(ico_hp)
 
 	# 2. Wadah Frame Smartphone (di sisi kanan bawah, slide-up mulus!)
 	phone_shell = Control.new()
@@ -551,7 +563,8 @@ func _buka_app(id: String):
 			var harga_m: int = m[1]
 			var stm_m: int = m[2]
 			var desc_m: String = m[3]
-			_tambah_kartu(nama_m + "  (+" + str(stm_m) + " Stamina)", desc_m, Color(0.14, 0.15, 0.21, 1.0), "Pesan • " + _fmt_rp(harga_m), func():
+			var id_item_m: String = m[4]
+			_tambah_kartu(nama_m + "  (+" + str(stm_m) + " Stamina)", desc_m, Color(0.14, 0.15, 0.21, 1.0), "Beli ke Tas • " + _fmt_rp(harga_m), func():
 				if root_node == null or not ("uang" in root_node):
 					return
 				if root_node.uang < harga_m:
@@ -559,10 +572,13 @@ func _buka_app(id: String):
 					_toast("Saldo kurang! Butuh " + _fmt_rp(harga_m))
 					return
 				root_node.tambah_uang(-harga_m, "GoMakan: " + nama_m)
-				if root_node.has_method("tambah_energi"):
+				var tas = root_node.get_node_or_null("TasRudi")
+				if tas != null and tas.has_method("tambah_item"):
+					tas.tambah_item(id_item_m, 1)
+				elif root_node.has_method("tambah_energi"):
 					root_node.tambah_energi(stm_m)
 				_sfx("res://assets/audio/sfx_notif.wav")
-				_toast("Mantap! +" + str(stm_m) + " Stamina!")
+				_toast("Masuk ke Tas: " + nama_m + "!")
 				_buka_app("gomakan")
 			)
 
@@ -622,15 +638,19 @@ func _buka_app(id: String):
 		_tambah_kartu("🛍️ Katalog Gear Streaming", "Upgrade Mic, Webcam 4K, dan Internet Fiber bisa dilakukan di PC (RudiShop).", Color(0.10, 0.22, 0.18, 1.0))
 		if pc_node != null and "lv_mic" in pc_node:
 			_tambah_kartu("Status Gear Kamu", "• Mic Condenser: Lv." + str(pc_node.lv_mic) + " / 5\n• Webcam 4K: Lv." + str(pc_node.lv_cam) + " / 5\n• Internet Fiber: Lv." + str(pc_node.lv_net) + " / 5", Color(0.14, 0.16, 0.22, 1.0))
-		_tambah_kartu("⚡ Paket Promosi Story (+8 Subs)", "Pasang iklan kecil-kecilan biar channel makin dikenal!", Color(0.16, 0.14, 0.24, 1.0), "Beli Promo • Rp 18.000", func():
+		_tambah_kartu("⚡ Voucher Promo Story (+8 Subs)", "Simpan di Tas & pakai kapan saja buat naikkan Subs!", Color(0.16, 0.14, 0.24, 1.0), "Beli ke Tas • Rp 18.000", func():
 			if root_node == null or root_node.uang < 18000:
 				_sfx("res://assets/audio/sfx_fail.wav")
 				_toast("Saldo belum cukup (butuh Rp 18.000)")
 				return
-			root_node.tambah_uang(-18000, "Promo BelanjaIn")
-			root_node.tambah_subs(8)
+			root_node.tambah_uang(-18000, "BelanjaIn: Voucher")
+			var tas = root_node.get_node_or_null("TasRudi")
+			if tas != null and tas.has_method("tambah_item"):
+				tas.tambah_item("voucher_promo", 1)
+			else:
+				root_node.tambah_subs(8)
 			_sfx("res://assets/audio/sfx_notif.wav")
-			_toast("Promo sukses! +8 Subscribers!")
+			_toast("Voucher masuk ke Tas!")
 		)
 
 	elif id == "kamarku":
@@ -848,9 +868,6 @@ func _process(_delta):
 
 func _input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_TAB:
-			toggle_hp()
-			get_viewport().set_input_as_handled()
-		elif event.keycode == KEY_ESCAPE and hp_terbuka:
+		if event.keycode == KEY_ESCAPE and hp_terbuka:
 			paksa_tutup()
 			get_viewport().set_input_as_handled()

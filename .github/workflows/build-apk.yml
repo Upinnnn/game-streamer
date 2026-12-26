@@ -60,12 +60,12 @@ jobs:
         run: |
           mkdir -p build
           godot --headless --import --quit || true
-          godot --headless --export-debug "Android" build/rudi_streamer.apk
-          ls -lh build/rudi_streamer.apk
+          godot --headless --export-debug "Android" build/become_a_streamer.apk
+          ls -lh build/become_a_streamer.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RudiStreamerLife-APK
-          path: build/rudi_streamer.apk
+          name: BecomeAStreamer-APK
+          path: build/become_a_streamer.apk
           retention-days: 30

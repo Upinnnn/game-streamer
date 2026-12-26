@@ -6,7 +6,10 @@ var bulan_tampil = 1
 
 @onready var root = get_parent()
 @onready var player = get_parent().get_node_or_null("Player")
+@onready var cam_utama = get_parent().get_node_or_null("Camera3D") as Camera3D
 
+var cam_kalender: Camera3D
+var sedang_transisi = false
 var ui_layer: CanvasLayer
 var ui_prompt: PanelContainer
 var ui_kalender: PanelContainer
@@ -38,7 +41,13 @@ const NAMA_BULAN_LIST = ["", "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JU
 const HARI_PER_BULAN_LIST = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 func _ready():
+	_buat_kamera_kalender()
 	_buat_ui()
+
+func _buat_kamera_kalender():
+	cam_kalender = Camera3D.new()
+	cam_kalender.fov = 45.0
+	add_child(cam_kalender)
 
 func _box_style(bg: Color, border: Color, rad: int = 8, bw: int = 1, ph: int = 12, pv: int = 8) -> StyleBoxFlat:
 	var s = StyleBoxFlat.new()
@@ -71,13 +80,8 @@ func _buat_ui():
 	ui_prompt.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	ui_prompt.gui_input.connect(func(ev):
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-			if not menu_terbuka:
-				menu_terbuka = true
-				bulan_tampil = root.bulan if (root != null and "bulan" in root) else 1
-				_bangun_grid_bulan()
-				ui_kalender.visible = true
-				if player != null and "sedang_tidur" in player:
-					player.sedang_tidur = true
+			if not menu_terbuka and not sedang_transisi:
+				_buka_menu()
 	)
 	ui_prompt.add_theme_stylebox_override("panel", _box_style(Color(0.08, 0.09, 0.14, 0.90), Color(0.95, 0.28, 0.35, 0.85), 12, 2, 16, 8))
 	ui_layer.add_child(ui_prompt)
@@ -317,16 +321,78 @@ func _bangun_grid_bulan():
 		info += "\nTidak ada hari libur nasional di bulan ini."
 	lbl_info_libur.text = info
 
-func _tutup_menu():
+func _buka_menu():
+	if menu_terbuka or sedang_transisi:
+		return
+	menu_terbuka = true
+	sedang_transisi = true
+	ui_prompt.visible = false
+	if player != null and "sedang_tidur" in player:
+		player.sedang_tidur = true
+
+	bulan_tampil = root.bulan if (root != null and "bulan" in root) else 1
+	_bangun_grid_bulan()
+
+	# Hitung posisi & rotasi kamera tepat di depan object 3D kalender_dinding!
+	var pos_depan = to_global(Vector3(0.0, 0.0, 1.35))
+	var pos_target = to_global(Vector3(0.0, 0.0, 0.0))
+	var tf_tujuan = Transform3D(Basis(), pos_depan).looking_at(pos_target, Vector3.UP)
+
+	if cam_kalender != null and cam_utama != null:
+		# Mulai transisi mulus dari sudut mendekati posisi kamera utama ke depan kalender
+		var pos_awal = to_global(Vector3(2.2, 1.4, 4.2))
+		cam_kalender.global_transform = Transform3D(Basis(), pos_awal).looking_at(pos_target, Vector3.UP)
+		cam_kalender.current = true
+
+		var tw = create_tween().set_parallel(true)
+		tw.tween_property(cam_kalender, "global_position", tf_tujuan.origin, 0.48).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(cam_kalender, "global_basis", tf_tujuan.basis, 0.48).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+		ui_kalender.modulate.a = 0.0
+		ui_kalender.visible = true
+		tw.tween_property(ui_kalender, "modulate:a", 1.0, 0.28).set_delay(0.24)
+		await tw.finished
+	else:
+		ui_kalender.modulate.a = 1.0
+		ui_kalender.visible = true
+
+	sedang_transisi = false
+
+func paksa_tutup():
 	menu_terbuka = false
+	sedang_transisi = false
 	ui_kalender.visible = false
+	if cam_utama != null:
+		cam_utama.current = true
+	if player != null and "sedang_tidur" in player:
+		player.sedang_tidur = false
+
+func _tutup_menu():
+	if not menu_terbuka or sedang_transisi:
+		return
+	sedang_transisi = true
+
+	if cam_kalender != null and cam_utama != null and cam_kalender.current:
+		var pos_target = to_global(Vector3(0.0, 0.0, 0.0))
+		var pos_balik = to_global(Vector3(2.2, 1.4, 4.2))
+		var tf_balik = Transform3D(Basis(), pos_balik).looking_at(pos_target, Vector3.UP)
+		var tw = create_tween().set_parallel(true)
+		tw.tween_property(ui_kalender, "modulate:a", 0.0, 0.18)
+		tw.tween_property(cam_kalender, "global_position", tf_balik.origin, 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		tw.tween_property(cam_kalender, "global_basis", tf_balik.basis, 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		await tw.finished
+		cam_utama.current = true
+
+	ui_kalender.visible = false
+	menu_terbuka = false
+	sedang_transisi = false
 	if player != null and "sedang_tidur" in player:
 		player.sedang_tidur = false
 
 func _process(_delta):
 	if player == null:
 		return
-	if menu_terbuka:
+	if menu_terbuka or sedang_transisi:
 		ui_prompt.visible = false
 		return
 
@@ -335,7 +401,7 @@ func _process(_delta):
 	ui_prompt.visible = pos_p.distance_to(pos_k) <= jarak_interaksi
 
 func _unhandled_input(event):
-	if player == null:
+	if player == null or sedang_transisi:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_E:
@@ -345,11 +411,6 @@ func _unhandled_input(event):
 			var pos_p = Vector2(player.global_position.x, player.global_position.z)
 			var pos_k = Vector2(global_position.x, global_position.z)
 			if pos_p.distance_to(pos_k) <= jarak_interaksi:
-				menu_terbuka = true
-				bulan_tampil = root.bulan if (root != null and "bulan" in root) else 1
-				_bangun_grid_bulan()
-				ui_kalender.visible = true
-				if "sedang_tidur" in player:
-					player.sedang_tidur = true
+				_buka_menu()
 		elif event.keycode == KEY_ESCAPE and menu_terbuka:
 			_tutup_menu()

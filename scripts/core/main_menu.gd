@@ -20,6 +20,9 @@ var show_joystick: bool = true
 var grafik_level: int = 1   # 0=Rendah, 1=Sedang, 2=Tinggi
 var target_fps: int = 60    # 30, 60, 120, 0 (Unlimited)
 var tampil_fps: bool = false
+var joy_pos_x: float = -1.0
+var joy_pos_y: float = -1.0
+var joy_scale: float = 1.0
 
 # Elemen UI
 var overlay_bg: ColorRect
@@ -200,24 +203,25 @@ func _buat_ui():
 	lv.add_child(head_h)
 
 	var badge_u = PanelContainer.new()
-	badge_u.custom_minimum_size = Vector2(46, 46)
+	badge_u.custom_minimum_size = Vector2(48, 48)
 	badge_u.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	badge_u.add_theme_stylebox_override("panel", _st(Color(1.0, 0.80, 0.18, 1.0), Color(0.14, 0.16, 0.22, 1.0), 12, 2, 0, 0))
+	badge_u.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	badge_u.add_theme_stylebox_override("panel", _st(Color(0.10, 0.12, 0.18, 1.0), Color(1.0, 0.82, 0.28, 0.90), 12, 2, 0, 0))
 	head_h.add_child(badge_u)
-	var lu = Label.new()
-	lu.text = "U"
-	lu.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lu.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lu.add_theme_font_size_override("font_size", 26)
-	lu.add_theme_color_override("font_color", Color(0.12, 0.14, 0.20))
-	badge_u.add_child(lu)
+	var logo_app = TextureRect.new()
+	logo_app.texture = load("res://assets/ui/app_icon_512.png")
+	logo_app.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo_app.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	logo_app.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	logo_app.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	badge_u.add_child(logo_app)
 
 	var title_v = VBoxContainer.new()
 	title_v.add_theme_constant_override("separation", 0)
 	head_h.add_child(title_v)
 
 	var l_game = Label.new()
-	l_game.text = "RUDI STREAMER LIFE"
+	l_game.text = "BECOME A STREAMER"
 	l_game.add_theme_font_size_override("font_size", 20)
 	l_game.add_theme_color_override("font_color", Color(1, 0.96, 0.86))
 	title_v.add_child(l_game)
@@ -528,6 +532,27 @@ func _tampil_pengaturan():
 	)
 	right_box.add_child(b_joy)
 
+	# 3b. Edit Posisi & Ukuran Analog
+	var b_edit_joy = Button.new()
+	b_edit_joy.text = "📍 Edit Posisi & Ukuran Analog"
+	b_edit_joy.custom_minimum_size = Vector2(0, 42)
+	b_edit_joy.add_theme_stylebox_override("normal", _st(Color(0.12, 0.14, 0.22, 1.0), Color(1.0, 0.80, 0.25, 0.75), 10, 1, 14, 8))
+	b_edit_joy.pressed.connect(func():
+		_play_click()
+		if player_node != null and player_node.has_method("mulai_edit_joystick"):
+			show_joystick = true
+			visible = false
+			player_node.mulai_edit_joystick(func(pos_baru: Vector2, skala_baru: float):
+				joy_pos_x = pos_baru.x
+				joy_pos_y = pos_baru.y
+				joy_scale = skala_baru
+				_simpan_pengaturan()
+				visible = true
+				_tampil_pengaturan()
+			)
+	)
+	right_box.add_child(b_edit_joy)
+
 	# 4. Kualitas Grafik (Rendah / Sedang / Tinggi)
 	var nama_grafik = ["RENDAH (Ringan / HP)", "SEDANG (Seimbang)", "TINGGI (Ultra Tajam)"][clamp(grafik_level, 0, 2)]
 	var b_gfx = Button.new()
@@ -611,7 +636,7 @@ func _tampil_tentang():
 	right_box.add_child(logo)
 
 	var l = Label.new()
-	l.text = "RUDI STREAMER LIFE  •  v1.0.0\nDikembangkan oleh U-STUDIO INDIE GAMES\n\nSimulasi kehidupan streamer & konten kreator 3D Isometrik.\nDibangun dengan Godot Engine 4.8."
+	l.text = "BECOME A STREAMER  •  v1.2.0\nDikembangkan oleh U-STUDIO INDIE GAMES\n\nSimulasi kehidupan streamer & konten kreator 3D Isometrik.\nDibangun dengan Godot Engine 4.8."
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD
 	l.add_theme_font_size_override("font_size", 13)
@@ -632,6 +657,8 @@ func _terapkan_pengaturan():
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if is_fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
 	if player_node != null and "tampilkan_joystick" in player_node:
 		player_node.tampilkan_joystick = show_joystick
+		if player_node.has_method("terapkan_layout_joy"):
+			player_node.terapkan_layout_joy(Vector2(joy_pos_x, joy_pos_y), joy_scale)
 
 	# Terapkan Target FPS & VSync
 	Engine.max_fps = target_fps
@@ -677,7 +704,10 @@ func _simpan_pengaturan():
 			"show_joystick": show_joystick,
 			"grafik_level": grafik_level,
 			"target_fps": target_fps,
-			"tampil_fps": tampil_fps
+			"tampil_fps": tampil_fps,
+			"joy_pos_x": joy_pos_x,
+			"joy_pos_y": joy_pos_y,
+			"joy_scale": joy_scale
 		}))
 		f.close()
 
@@ -694,4 +724,7 @@ func _muat_pengaturan():
 				grafik_level = int(d.get("grafik_level", 1))
 				target_fps = int(d.get("target_fps", 60))
 				tampil_fps = bool(d.get("tampil_fps", false))
+				joy_pos_x = float(d.get("joy_pos_x", -1.0))
+				joy_pos_y = float(d.get("joy_pos_y", -1.0))
+				joy_scale = float(d.get("joy_scale", 1.0))
 	call_deferred("_terapkan_pengaturan")

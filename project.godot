@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Rudi Streamer Life"
+config/name="Become a Streamer"
 run/main_scene="uid://cico457gx1m7t"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 boot_splash/bg_color=Color(0.114, 0.129, 0.184, 1)

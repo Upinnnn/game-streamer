@@ -18,6 +18,7 @@ const NAMA_BULAN_SINGKAT = ["", "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul",
 const HARI_PER_BULAN = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 const HpRudiScript = preload("res://scripts/systems/hp_rudi.gd")
+const TasRudiScript = preload("res://scripts/systems/tas_rudi.gd")
 const SplashIntroScript = preload("res://scripts/core/splash_intro.gd")
 const MainMenuScript = preload("res://scripts/core/main_menu.gd")
 const SAVE_PATH = "user://save_rudi.json"
@@ -30,6 +31,7 @@ var energi = 100
 var max_energi = 100
 var riwayat_transaksi: Array = []
 var hp_rudi: Node
+var tas_rudi: Node
 var main_menu: Node
 var _auto_save_cd: float = 15.0
 
@@ -71,6 +73,9 @@ func _ready():
 	hp_rudi = HpRudiScript.new()
 	hp_rudi.name = "HpRudi"
 	add_child(hp_rudi)
+	tas_rudi = TasRudiScript.new()
+	tas_rudi.name = "TasRudi"
+	add_child(tas_rudi)
 	main_menu = MainMenuScript.new()
 	main_menu.name = "MainMenu"
 	add_child(main_menu)
@@ -688,7 +693,8 @@ func simpan_game():
 		"hari_terakhir_reset": hp_rudi.hari_terakhir_reset if (hp_rudi != null and "hari_terakhir_reset" in hp_rudi) else 1,
 		"sisa_tiktak": hp_rudi.sisa_tiktak if (hp_rudi != null and "sisa_tiktak" in hp_rudi) else 2,
 		"sisa_instaklik": hp_rudi.sisa_instaklik if (hp_rudi != null and "sisa_instaklik" in hp_rudi) else 2,
-		"sudah_klaim_sponsor": hp_rudi.sudah_klaim_sponsor if (hp_rudi != null and "sudah_klaim_sponsor" in hp_rudi) else false
+		"sudah_klaim_sponsor": hp_rudi.sudah_klaim_sponsor if (hp_rudi != null and "sudah_klaim_sponsor" in hp_rudi) else false,
+		"isi_tas": tas_rudi.isi_tas if (tas_rudi != null and "isi_tas" in tas_rudi) else {}
 	}
 
 	var f = FileAccess.open(_get_slot_path(slot_aktif), FileAccess.WRITE)
@@ -757,6 +763,11 @@ func muat_game():
 		hp_rudi.sisa_tiktak = int(parsed.get("sisa_tiktak", 2))
 		hp_rudi.sisa_instaklik = int(parsed.get("sisa_instaklik", 2))
 		hp_rudi.sudah_klaim_sponsor = bool(parsed.get("sudah_klaim_sponsor", false))
+
+	if tas_rudi != null and parsed.has("isi_tas") and typeof(parsed["isi_tas"]) == TYPE_DICTIONARY:
+		tas_rudi.isi_tas = parsed["isi_tas"].duplicate()
+		if tas_rudi.has_method("_update_badge"):
+			tas_rudi._update_badge()
 
 func reset_save():
 	if FileAccess.file_exists(SAVE_PATH):

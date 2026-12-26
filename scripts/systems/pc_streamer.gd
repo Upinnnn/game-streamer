@@ -5,6 +5,7 @@ const DataChat = preload("res://scripts/core/data_chat.gd")
 
 var jarak_interaksi = 2.6
 var menu_terbuka = false
+var sedang_transisi = false
 var sedang_live = false
 var posisi_sebelum_duduk: Vector3
 
@@ -1709,10 +1710,25 @@ func _duduk_di_kursi():
 			_terapkan_pose_duduk_tulang(true)
 			pakai_pose_manual = true
 
-	cam_monitor.look_at(to_global(Vector3(0.05, 1.05, -0.22)), Vector3.UP)
-	cam_monitor.current = true
 	if root != null and "hari" in root:
 		lbl_taskbar_clock.text = "10:00 AM  |  Hari " + str(root.hari)
+
+	# Transisi kamera mulus meluncur masuk ke depan monitor PC!
+	var pos_target = to_global(Vector3(0.05, 1.05, -0.22))
+	var pos_depan = to_global(Vector3(0.05, 1.12, 0.55))
+	var tf_tujuan = Transform3D(Basis(), pos_depan).looking_at(pos_target, Vector3.UP)
+	var pos_awal = to_global(Vector3(2.2, 2.3, 3.2))
+	cam_monitor.global_transform = Transform3D(Basis(), pos_awal).looking_at(pos_target, Vector3.UP)
+	cam_monitor.current = true
+
+	ui_desktop.modulate.a = 0.0
+	ui_desktop.visible = true
+	var tw = create_tween().set_parallel(true)
+	tw.tween_property(cam_monitor, "global_position", tf_tujuan.origin, 0.50).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(cam_monitor, "global_basis", tf_tujuan.basis, 0.50).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ui_desktop, "modulate:a", 1.0, 0.28).set_delay(0.26)
+	await tw.finished
+	sedang_transisi = false
 
 func _terapkan_pose_duduk_tulang(duduk: bool):
 	if player == null:
@@ -1770,14 +1786,28 @@ func paksa_tutup():
 	_bangun_dari_kursi()
 
 func _tutup_menu():
-	if sedang_live:
+	if sedang_live or sedang_transisi or not menu_terbuka:
 		return
+	sedang_transisi = true
 	_tutup_semua_app()
+
+	# Transisi kamera mulus mundur kembali dari monitor ke kamera utama!
+	if cam_monitor != null and cam_utama != null and cam_monitor.current:
+		var pos_target = to_global(Vector3(0.05, 1.05, -0.22))
+		var pos_balik = to_global(Vector3(2.2, 2.3, 3.2))
+		var tf_balik = Transform3D(Basis(), pos_balik).looking_at(pos_target, Vector3.UP)
+		var tw = create_tween().set_parallel(true)
+		tw.tween_property(ui_desktop, "modulate:a", 0.0, 0.18)
+		tw.tween_property(cam_monitor, "global_position", tf_balik.origin, 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		tw.tween_property(cam_monitor, "global_basis", tf_balik.basis, 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		await tw.finished
+
 	menu_terbuka = false
 	ui_desktop.visible = false
 	_bangun_dari_kursi()
 	if player != null and "sedang_tidur" in player:
 		player.sedang_tidur = false
+	sedang_transisi = false
 
 func _process(delta):
 	if player == null:
@@ -1847,13 +1877,14 @@ func _process(delta):
 	ui_prompt.visible = pos_p.distance_to(pos_pc) <= jarak_interaksi
 
 func _buka_pc_interaksi():
-	if player == null or sedang_live or menu_terbuka:
+	if player == null or sedang_live or menu_terbuka or sedang_transisi:
 		return
 	var pos_p = Vector2(player.global_position.x, player.global_position.z)
 	var pos_pc = Vector2(global_position.x, global_position.z)
 	if pos_p.distance_to(pos_pc) <= jarak_interaksi:
 		menu_terbuka = true
-		ui_desktop.visible = true
+		sedang_transisi = true
+		ui_prompt.visible = false
 		_tutup_semua_app()
 		if "sedang_tidur" in player:
 			player.sedang_tidur = true

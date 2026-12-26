@@ -2,11 +2,14 @@ extends Node3D
 
 var jarak_interaksi = 1.5
 var menu_terbuka = false
+var sedang_transisi = false
 var pakai_kacamata = true
 var skin_aktif = "res://assets/characters/rudi.glb"
 
 @onready var player = get_parent().get_node_or_null("Player")
+@onready var cam_utama = get_parent().get_node_or_null("Camera3D") as Camera3D
 
+var cam_lemari: Camera3D
 var ui_layer: CanvasLayer
 var ui_prompt: PanelContainer
 var ui_menu: PanelContainer
@@ -23,7 +26,14 @@ const DAFTAR_SKIN = [
 
 func _ready():
 	_simpan_library_animasi()
+	_buat_kamera_lemari()
 	_buat_ui()
+
+func _buat_kamera_lemari():
+	cam_lemari = Camera3D.new()
+	cam_lemari.top_level = true
+	cam_lemari.fov = 52.0
+	add_child(cam_lemari)
 
 func _simpan_library_animasi():
 	if player == null:
@@ -54,11 +64,8 @@ func _buat_ui():
 	ui_prompt.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	ui_prompt.gui_input.connect(func(ev):
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-			if not menu_terbuka:
-				menu_terbuka = true
-				ui_menu.visible = true
-				if player != null and "sedang_tidur" in player:
-					player.sedang_tidur = true
+			if not menu_terbuka and not sedang_transisi:
+				_buka_menu()
 	)
 
 	var style_p = StyleBoxFlat.new()
@@ -195,16 +202,85 @@ func _toggle_kacamata():
 	_terapkan_kacamata()
 	btn_kacamata.text = "Kacamata: PAKAI" if pakai_kacamata else "Kacamata: LEPAS"
 
-func _tutup_menu():
+func _buka_menu():
+	if menu_terbuka or sedang_transisi or player == null:
+		return
+	menu_terbuka = true
+	sedang_transisi = true
+	ui_prompt.visible = false
+	if "sedang_tidur" in player:
+		player.sedang_tidur = true
+
+	# Arahkan Rudi menghadap depan lemari/kamera & posisikan kamera full-body dari kepala sampai kaki!
+	# (Rudi berskala 1.5x -> tinggi total ~2.6m, jadi fokus di kaki+1.40m dan jarak 4.5m!)
+	var rudi = player.get_node_or_null("rudi")
+	var basis_depan = global_transform.basis.z.normalized()
+	var basis_kanan = global_transform.basis.x.normalized()
+	var kaki_y = player.global_position.y + (rudi.position.y if rudi != null else -0.95)
+	var pos_fokus = Vector3(player.global_position.x, kaki_y + 1.40, player.global_position.z) + basis_kanan * 0.65
+	var pos_depan = pos_fokus + basis_depan * 4.5 + Vector3(0.0, 0.25, 0.0)
+	if rudi != null:
+		var arah_cam = pos_depan - player.global_position
+		rudi.rotation.y = atan2(arah_cam.x, arah_cam.z)
+
+	if cam_lemari != null and cam_utama != null:
+		var tf_tujuan = Transform3D(Basis(), pos_depan).looking_at(pos_fokus, Vector3.UP)
+		var pos_awal = pos_fokus + basis_depan * 7.0 + basis_kanan * 2.2 + Vector3(0.0, 2.2, 0.0)
+		cam_lemari.global_transform = Transform3D(Basis(), pos_awal).looking_at(pos_fokus, Vector3.UP)
+		cam_lemari.current = true
+
+		ui_menu.modulate.a = 0.0
+		ui_menu.visible = true
+		var tw = create_tween().set_parallel(true)
+		tw.tween_property(cam_lemari, "global_position", tf_tujuan.origin, 0.48).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(cam_lemari, "global_basis", tf_tujuan.basis, 0.48).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(ui_menu, "modulate:a", 1.0, 0.25).set_delay(0.22)
+		await tw.finished
+	else:
+		ui_menu.modulate.a = 1.0
+		ui_menu.visible = true
+
+	sedang_transisi = false
+
+func paksa_tutup():
 	menu_terbuka = false
+	sedang_transisi = false
 	ui_menu.visible = false
+	if cam_utama != null:
+		cam_utama.current = true
+	if player != null and "sedang_tidur" in player:
+		player.sedang_tidur = false
+
+func _tutup_menu():
+	if not menu_terbuka or sedang_transisi:
+		return
+	sedang_transisi = true
+
+	if cam_lemari != null and cam_utama != null and cam_lemari.current:
+		var basis_depan = global_transform.basis.z.normalized()
+		var basis_kanan = global_transform.basis.x.normalized()
+		var rudi = player.get_node_or_null("rudi") if player != null else null
+		var kaki_y = (player.global_position.y + (rudi.position.y if rudi != null else -0.95)) if player != null else 0.0
+		var pos_fokus = Vector3(player.global_position.x, kaki_y + 1.40, player.global_position.z) + basis_kanan * 0.65 if player != null else global_position
+		var pos_balik = pos_fokus + basis_depan * 7.0 + basis_kanan * 2.2 + Vector3(0.0, 2.2, 0.0)
+		var tf_balik = Transform3D(Basis(), pos_balik).looking_at(pos_fokus, Vector3.UP)
+		var tw = create_tween().set_parallel(true)
+		tw.tween_property(ui_menu, "modulate:a", 0.0, 0.18)
+		tw.tween_property(cam_lemari, "global_position", tf_balik.origin, 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		tw.tween_property(cam_lemari, "global_basis", tf_balik.basis, 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		await tw.finished
+		cam_utama.current = true
+
+	ui_menu.visible = false
+	menu_terbuka = false
+	sedang_transisi = false
 	if player != null and "sedang_tidur" in player:
 		player.sedang_tidur = false
 
 func _process(_delta):
 	if player == null:
 		return
-	if menu_terbuka:
+	if menu_terbuka or sedang_transisi:
 		ui_prompt.visible = false
 		return
 
@@ -213,7 +289,7 @@ func _process(_delta):
 	ui_prompt.visible = pos_p.distance_to(pos_l) <= jarak_interaksi
 
 func _unhandled_input(event):
-	if player == null:
+	if player == null or sedang_transisi:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_E:
@@ -223,9 +299,6 @@ func _unhandled_input(event):
 			var pos_p = Vector2(player.global_position.x, player.global_position.z)
 			var pos_l = Vector2(global_position.x, global_position.z)
 			if pos_p.distance_to(pos_l) <= jarak_interaksi:
-				menu_terbuka = true
-				ui_menu.visible = true
-				if "sedang_tidur" in player:
-					player.sedang_tidur = true
+				_buka_menu()
 		elif event.keycode == KEY_ESCAPE and menu_terbuka:
 			_tutup_menu()

@@ -163,7 +163,7 @@ func _tutup_semua_menu_lain():
 	var root = get_parent()
 	if root == null:
 		return
-	for nama_node in ["pc_setup", "lemari_led", "kalender_dinding", "HpRudi"]:
+	for nama_node in ["pc_setup", "lemari_led", "kalender_dinding", "HpRudi", "TasRudi"]:
 		var n = root.get_node_or_null(nama_node)
 		if n != null and n.has_method("paksa_tutup"):
 			n.paksa_tutup()
