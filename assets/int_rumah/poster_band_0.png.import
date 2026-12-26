@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cphj7wnc6ovll"
 path.s3tc="res://.godot/imported/poster_band_0.png-72ac6d647a93b083963e09a65252d243.s3tc.ctex"
+path.etc2="res://.godot/imported/poster_band_0.png-72ac6d647a93b083963e09a65252d243.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/int_rumah/poster_band_0.png"
-dest_files=["res://.godot/imported/poster_band_0.png-72ac6d647a93b083963e09a65252d243.s3tc.ctex"]
+dest_files=["res://.godot/imported/poster_band_0.png-72ac6d647a93b083963e09a65252d243.s3tc.ctex", "res://.godot/imported/poster_band_0.png-72ac6d647a93b083963e09a65252d243.etc2.ctex"]
 
 [params]
 

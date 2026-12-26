@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://fx35kiuoeqvv"
 path.s3tc="res://.godot/imported/kalender_dinding_0.png-9795ac032df335e78371205194c577fd.s3tc.ctex"
+path.etc2="res://.godot/imported/kalender_dinding_0.png-9795ac032df335e78371205194c577fd.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/int_rumah/kalender_dinding_0.png"
-dest_files=["res://.godot/imported/kalender_dinding_0.png-9795ac032df335e78371205194c577fd.s3tc.ctex"]
+dest_files=["res://.godot/imported/kalender_dinding_0.png-9795ac032df335e78371205194c577fd.s3tc.ctex", "res://.godot/imported/kalender_dinding_0.png-9795ac032df335e78371205194c577fd.etc2.ctex"]
 
 [params]
 

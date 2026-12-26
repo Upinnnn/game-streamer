@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://chjnt2o0ofgkm"
 path.s3tc="res://.godot/imported/rudi_1.jpg-1167ba91109eccb12dc841dc3de31d1b.s3tc.ctex"
+path.etc2="res://.godot/imported/rudi_1.jpg-1167ba91109eccb12dc841dc3de31d1b.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/rudi_1.jpg"
-dest_files=["res://.godot/imported/rudi_1.jpg-1167ba91109eccb12dc841dc3de31d1b.s3tc.ctex"]
+dest_files=["res://.godot/imported/rudi_1.jpg-1167ba91109eccb12dc841dc3de31d1b.s3tc.ctex", "res://.godot/imported/rudi_1.jpg-1167ba91109eccb12dc841dc3de31d1b.etc2.ctex"]
 
 [params]
 

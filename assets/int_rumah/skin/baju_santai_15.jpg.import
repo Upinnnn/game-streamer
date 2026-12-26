@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://l08p0ndjpjpm"
 path.s3tc="res://.godot/imported/baju_santai_15.jpg-35798e95bbb361c24442344f9edfc545.s3tc.ctex"
+path.etc2="res://.godot/imported/baju_santai_15.jpg-35798e95bbb361c24442344f9edfc545.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/int_rumah/skin/baju_santai_15.jpg"
-dest_files=["res://.godot/imported/baju_santai_15.jpg-35798e95bbb361c24442344f9edfc545.s3tc.ctex"]
+dest_files=["res://.godot/imported/baju_santai_15.jpg-35798e95bbb361c24442344f9edfc545.s3tc.ctex", "res://.godot/imported/baju_santai_15.jpg-35798e95bbb361c24442344f9edfc545.etc2.ctex"]
 
 [params]
 

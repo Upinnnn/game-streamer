@@ -19,6 +19,8 @@ const HARI_PER_BULAN = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 const HpRudiScript = preload("res://scripts/systems/hp_rudi.gd")
 const TasRudiScript = preload("res://scripts/systems/tas_rudi.gd")
+const SofaGamingScript = preload("res://scripts/interactables/sofa_gaming.gd")
+const AreaLuarScript = preload("res://scripts/systems/area_luar.gd")
 const SplashIntroScript = preload("res://scripts/core/splash_intro.gd")
 const MainMenuScript = preload("res://scripts/core/main_menu.gd")
 const SAVE_PATH = "user://save_rudi.json"
@@ -34,6 +36,13 @@ var hp_rudi: Node
 var tas_rudi: Node
 var main_menu: Node
 var _auto_save_cd: float = 15.0
+var spawn_awal_pos: Vector3 = Vector3.ZERO
+var last_safe_pos: Vector3 = Vector3.ZERO
+var last_safe_rot_y: float = 0.0
+var _ada_pos_aman: bool = false
+var last_di_luar: bool = false
+var last_out_pos: Vector3 = Vector3(37.35, 1.12, -0.80)
+var last_out_rot_y: float = 0.0
 
 var hud_layer: CanvasLayer
 var lbl_hari: Label
@@ -70,19 +79,44 @@ const KEYFRAME_LANGIT = [
 func _ready():
 	_buat_hud()
 	_setup_matahari()
+	_terapkan_tekstur_lantai()
 	hp_rudi = HpRudiScript.new()
 	hp_rudi.name = "HpRudi"
 	add_child(hp_rudi)
 	tas_rudi = TasRudiScript.new()
 	tas_rudi.name = "TasRudi"
 	add_child(tas_rudi)
+	var sofa_g = SofaGamingScript.new()
+	sofa_g.name = "SofaGaming"
+	add_child(sofa_g)
+	var area_luar = AreaLuarScript.new()
+	area_luar.name = "AreaLuar"
+	add_child(area_luar)
 	main_menu = MainMenuScript.new()
 	main_menu.name = "MainMenu"
 	add_child(main_menu)
 	var splash = SplashIntroScript.new()
 	splash.name = "SplashIntro"
 	add_child(splash)
+	var p_init = get_node_or_null("Player") as Node3D
+	if p_init != null:
+		spawn_awal_pos = p_init.global_position
+		last_safe_pos = spawn_awal_pos
+		_ada_pos_aman = true
 	call_deferred("_muat_game_awal")
+
+func _terapkan_tekstur_lantai():
+	var lantai = get_node_or_null("Lantai")
+	var tex = load("res://assets/int_rumah/lantai_kayu_oak.png") as Texture2D
+	if lantai != null and tex != null and "material" in lantai:
+		var mat = StandardMaterial3D.new()
+		mat.albedo_texture = tex
+		mat.albedo_color = Color(1.0, 1.0, 1.0)
+		mat.roughness = 0.42
+		mat.metallic = 0.04
+		mat.uv1_scale = Vector3(4.0, 4.0, 4.0)
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		lantai.material = mat
 
 func _muat_game_awal():
 	muat_game()
@@ -462,6 +496,24 @@ func _process(delta):
 		lbl_jam.text = _ikon_waktu() + get_teks_jam()
 	_update_siklus_matahari()
 
+	# Catat posisi berdiri terakhir Rudi (baik di dalam kamar maupun di luar rumah!)
+	var p_now = get_node_or_null("Player") as Node3D
+	var al_node = get_node_or_null("AreaLuar")
+	var sedang_di_luar = (al_node != null and "di_luar_rumah" in al_node and al_node.di_luar_rumah)
+	if p_now != null and ("sedang_tidur" in p_now) and not p_now.sedang_tidur:
+		var r_now = p_now.get_node_or_null("rudi") as Node3D
+		if sedang_di_luar:
+			last_out_pos = p_now.global_position
+			if r_now != null:
+				last_out_rot_y = r_now.rotation.y
+			last_di_luar = true
+		else:
+			last_safe_pos = p_now.global_position
+			if r_now != null:
+				last_safe_rot_y = r_now.rotation.y
+			_ada_pos_aman = true
+			last_di_luar = false
+
 	# Auto-save berkala tiap 15 detik agar jam & progres selalu aman
 	_auto_save_cd -= delta
 	if _auto_save_cd <= 0.0:
@@ -661,6 +713,18 @@ func mulai_permainan_baru():
 		pc.lv_mic = 1; pc.lv_cam = 1; pc.lv_net = 1
 		pc.total_stream = 0; pc.total_penghasilan = 0
 		if pc.has_method("_update_tombol_upgrade"): pc._update_tombol_upgrade()
+	var al_res = get_node_or_null("AreaLuar")
+	if al_res != null and al_res.has_method("paksa_tutup"):
+		al_res.paksa_tutup()
+	last_di_luar = false
+	var p_reset = get_node_or_null("Player") as Node3D
+	if p_reset != null and _ada_pos_aman:
+		p_reset.global_position = spawn_awal_pos
+		last_safe_pos = spawn_awal_pos
+		last_safe_rot_y = 0.0
+		var r_res = p_reset.get_node_or_null("rudi") as Node3D
+		if r_res != null:
+			r_res.rotation.y = 0.0
 	_update_tampilan()
 	_update_siklus_matahari()
 	simpan_game()
@@ -694,7 +758,17 @@ func simpan_game():
 		"sisa_tiktak": hp_rudi.sisa_tiktak if (hp_rudi != null and "sisa_tiktak" in hp_rudi) else 2,
 		"sisa_instaklik": hp_rudi.sisa_instaklik if (hp_rudi != null and "sisa_instaklik" in hp_rudi) else 2,
 		"sudah_klaim_sponsor": hp_rudi.sudah_klaim_sponsor if (hp_rudi != null and "sudah_klaim_sponsor" in hp_rudi) else false,
-		"isi_tas": tas_rudi.isi_tas if (tas_rudi != null and "isi_tas" in tas_rudi) else {}
+		"isi_tas": tas_rudi.isi_tas if (tas_rudi != null and "isi_tas" in tas_rudi) else {},
+		"has_pos": _ada_pos_aman,
+		"pos_x": last_safe_pos.x,
+		"pos_y": last_safe_pos.y,
+		"pos_z": last_safe_pos.z,
+		"rot_y": last_safe_rot_y,
+		"di_luar_rumah": last_di_luar,
+		"out_x": last_out_pos.x,
+		"out_y": last_out_pos.y,
+		"out_z": last_out_pos.z,
+		"out_rot_y": last_out_rot_y
 	}
 
 	var f = FileAccess.open(_get_slot_path(slot_aktif), FileAccess.WRITE)
@@ -768,6 +842,27 @@ func muat_game():
 		tas_rudi.isi_tas = parsed["isi_tas"].duplicate()
 		if tas_rudi.has_method("_update_badge"):
 			tas_rudi._update_badge()
+
+	var al_load = get_node_or_null("AreaLuar")
+	last_di_luar = bool(parsed.get("di_luar_rumah", false))
+	if bool(parsed.get("has_pos", false)):
+		last_safe_pos = Vector3(float(parsed.get("pos_x", spawn_awal_pos.x)), float(parsed.get("pos_y", spawn_awal_pos.y)), float(parsed.get("pos_z", spawn_awal_pos.z)))
+		last_safe_rot_y = float(parsed.get("rot_y", 0.0))
+
+	if last_di_luar and al_load != null and al_load.has_method("masuk_mode_luar_instan"):
+		last_out_pos = Vector3(float(parsed.get("out_x", 37.35)), float(parsed.get("out_y", 1.12)), float(parsed.get("out_z", -0.80)))
+		last_out_rot_y = float(parsed.get("out_rot_y", 0.0))
+		al_load.masuk_mode_luar_instan(last_out_pos, last_out_rot_y, last_safe_pos)
+	else:
+		if al_load != null and al_load.has_method("paksa_tutup"):
+			al_load.paksa_tutup()
+		if bool(parsed.get("has_pos", false)):
+			var p_load = get_node_or_null("Player") as Node3D
+			if p_load != null:
+				p_load.global_position = last_safe_pos
+				var r_load = p_load.get_node_or_null("rudi") as Node3D
+				if r_load != null:
+					r_load.rotation.y = last_safe_rot_y
 
 func reset_save():
 	if FileAccess.file_exists(SAVE_PATH):

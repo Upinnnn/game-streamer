@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dhe1x4pq5w47a"
 path.s3tc="res://.godot/imported/baju_nikahan_4.jpg-f71a0120440dad051426339dbd61095f.s3tc.ctex"
+path.etc2="res://.godot/imported/baju_nikahan_4.jpg-f71a0120440dad051426339dbd61095f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/int_rumah/skin/baju_nikahan_4.jpg"
-dest_files=["res://.godot/imported/baju_nikahan_4.jpg-f71a0120440dad051426339dbd61095f.s3tc.ctex"]
+dest_files=["res://.godot/imported/baju_nikahan_4.jpg-f71a0120440dad051426339dbd61095f.s3tc.ctex", "res://.godot/imported/baju_nikahan_4.jpg-f71a0120440dad051426339dbd61095f.etc2.ctex"]
 
 [params]
 

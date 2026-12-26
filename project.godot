@@ -21,7 +21,6 @@ config/icon="res://assets/ui/app_icon_512.png"
 
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-window/handheld/orientation=0
 
 [gui]
 

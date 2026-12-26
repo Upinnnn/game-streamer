@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bdxkbin71a1gh"
 path.s3tc="res://.godot/imported/kasur_lantai_1.png-d266ce32b3313be57d891d6c8b354bd2.s3tc.ctex"
+path.etc2="res://.godot/imported/kasur_lantai_1.png-d266ce32b3313be57d891d6c8b354bd2.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/int_rumah/kasur_lantai_1.png"
-dest_files=["res://.godot/imported/kasur_lantai_1.png-d266ce32b3313be57d891d6c8b354bd2.s3tc.ctex"]
+dest_files=["res://.godot/imported/kasur_lantai_1.png-d266ce32b3313be57d891d6c8b354bd2.s3tc.ctex", "res://.godot/imported/kasur_lantai_1.png-d266ce32b3313be57d891d6c8b354bd2.etc2.ctex"]
 
 [params]
 

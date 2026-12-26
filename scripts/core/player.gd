@@ -3,6 +3,8 @@ extends CharacterBody3D
 var kecepatan = 2.5
 var sedang_tidur = false
 var tampilkan_joystick = true
+var pakai_batas_kustom = false
+var batas_kustom: Rect2 = Rect2(-10, -10, 20, 20)
 @onready var anim = $rudi/AnimationPlayer
 @onready var lantai = get_parent().get_node_or_null("Lantai")
 
@@ -279,7 +281,8 @@ func _muat_semua_animasi(ap: AnimationPlayer):
 		["Walking", "res://assets/animations/Walking.fbx", true],
 		["anim_tidur", "res://assets/animations/anim_tidur.fbx", false],
 		["Typing", "res://assets/animations/Typing.fbx", true],
-		["Texting", "res://assets/animations/Texting.fbx", true]
+		["Texting", "res://assets/animations/Texting.fbx", true],
+		["Gaming", "res://assets/animations/Gaming.fbx", true]
 	]
 	for item in daftar:
 		var nama_lib: String = item[0]
@@ -326,8 +329,11 @@ func _physics_process(delta):
 	velocity.z = arah.z * kecepatan
 	move_and_slide()
 
-	# Dinding tak terlihat otomatis mengikuti tepi Lantai agar Rudi tidak jatuh!
-	if lantai != null:
+	# Dinding tak terlihat otomatis mengikuti tepi Lantai kamar atau Area Luar!
+	if pakai_batas_kustom:
+		global_position.x = clamp(global_position.x, batas_kustom.position.x, batas_kustom.position.x + batas_kustom.size.x)
+		global_position.z = clamp(global_position.z, batas_kustom.position.y, batas_kustom.position.y + batas_kustom.size.y)
+	elif lantai != null:
 		var half_x = (lantai.size.x * abs(lantai.scale.x)) * 0.5 - 0.55
 		var half_z = (lantai.size.z * abs(lantai.scale.z)) * 0.5 - 0.55
 		global_position.x = clamp(global_position.x, lantai.global_position.x - half_x, lantai.global_position.x + half_x)

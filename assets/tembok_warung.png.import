@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://wgaa84g732h7"
 path.s3tc="res://.godot/imported/tembok_warung.png-358ddc83be1b4e23707a0c429f988f6e.s3tc.ctex"
+path.etc2="res://.godot/imported/tembok_warung.png-358ddc83be1b4e23707a0c429f988f6e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/tembok_warung.png"
-dest_files=["res://.godot/imported/tembok_warung.png-358ddc83be1b4e23707a0c429f988f6e.s3tc.ctex"]
+dest_files=["res://.godot/imported/tembok_warung.png-358ddc83be1b4e23707a0c429f988f6e.s3tc.ctex", "res://.godot/imported/tembok_warung.png-358ddc83be1b4e23707a0c429f988f6e.etc2.ctex"]
 
 [params]
 
