@@ -824,9 +824,14 @@ func paksa_tutup():
 func _process(_delta):
 	if root_node == null:
 		return
-	# Sembunyikan tombol HP saat sedang buka PC
-	var pc_aktif = (pc_node != null and "menu_terbuka" in pc_node and pc_node.menu_terbuka)
-	if pc_aktif:
+	# Sembunyikan tombol HP saat sedang buka PC atau di Main Menu / Splash
+	var menu_lain = (pc_node != null and "menu_terbuka" in pc_node and pc_node.menu_terbuka)
+	var mm = root_node.get_node_or_null("MainMenu")
+	if mm != null and "menu_terbuka" in mm and mm.menu_terbuka:
+		menu_lain = true
+	if root_node.get_node_or_null("SplashIntro") != null:
+		menu_lain = true
+	if menu_lain:
 		if hp_terbuka:
 			paksa_tutup()
 		btn_toggle_hp.visible = false

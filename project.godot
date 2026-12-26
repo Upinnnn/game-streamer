@@ -10,9 +10,12 @@ config_version=5
 
 [application]
 
-config/name="GamePertama"
+config/name="Rudi Streamer Life"
 run/main_scene="uid://cico457gx1m7t"
 config/features=PackedStringArray("4.8", "GL Compatibility")
+boot_splash/bg_color=Color(0.114, 0.129, 0.184, 1)
+boot_splash/image="res://assets/ui/logo_ustudio.png"
+config/icon="res://assets/ui/app_icon_512.png"
 
 [display]
 

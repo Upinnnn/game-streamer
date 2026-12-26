@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 var kecepatan = 2.5
 var sedang_tidur = false
+var tampilkan_joystick = true
 @onready var anim = $rudi/AnimationPlayer
 @onready var lantai = get_parent().get_node_or_null("Lantai")
 
@@ -121,7 +122,7 @@ func _muat_semua_animasi(ap: AnimationPlayer):
 
 func _physics_process(delta):
 	if joy_base != null:
-		joy_base.visible = not sedang_tidur
+		joy_base.visible = tampilkan_joystick and (not sedang_tidur)
 	if sedang_tidur:
 		if joy_active:
 			_reset_joystick()

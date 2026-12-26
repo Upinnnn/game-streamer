@@ -18,14 +18,19 @@ const NAMA_BULAN_SINGKAT = ["", "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul",
 const HARI_PER_BULAN = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 const HpRudiScript = preload("res://scripts/systems/hp_rudi.gd")
+const SplashIntroScript = preload("res://scripts/core/splash_intro.gd")
+const MainMenuScript = preload("res://scripts/core/main_menu.gd")
 const SAVE_PATH = "user://save_rudi.json"
 
+var slot_aktif: int = 1
+var kecepatan_waktu: float = 1.0
 var uang = 50000
 var subscribers = 0
 var energi = 100
 var max_energi = 100
 var riwayat_transaksi: Array = []
 var hp_rudi: Node
+var main_menu: Node
 var _auto_save_cd: float = 15.0
 
 var hud_layer: CanvasLayer
@@ -66,6 +71,12 @@ func _ready():
 	hp_rudi = HpRudiScript.new()
 	hp_rudi.name = "HpRudi"
 	add_child(hp_rudi)
+	main_menu = MainMenuScript.new()
+	main_menu.name = "MainMenu"
+	add_child(main_menu)
+	var splash = SplashIntroScript.new()
+	splash.name = "SplashIntro"
+	add_child(splash)
 	call_deferred("_muat_game_awal")
 
 func _muat_game_awal():
@@ -331,6 +342,27 @@ func _buat_hud():
 	lbl_energi_val.add_theme_color_override("font_color", Color(0.88, 0.95, 1.0))
 	energi_row.add_child(lbl_energi_val)
 
+	# Tombol Menu Pause (☰) di pojok kanan kartu profil kiri
+	var btn_menu = Button.new()
+	btn_menu.text = " ☰ "
+	btn_menu.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn_menu.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var ms = StyleBoxFlat.new()
+	ms.bg_color = Color(1, 1, 1, 0.10)
+	ms.set_corner_radius_all(8)
+	ms.content_margin_left = 8
+	ms.content_margin_right = 8
+	ms.content_margin_top = 4
+	ms.content_margin_bottom = 4
+	btn_menu.add_theme_stylebox_override("normal", ms)
+	btn_menu.add_theme_font_size_override("font_size", 16)
+	btn_menu.add_theme_color_override("font_color", Color(0.95, 0.96, 1.0))
+	btn_menu.pressed.connect(func():
+		if main_menu != null and main_menu.has_method("buka_menu"):
+			main_menu.buka_menu(true)
+	)
+	hbox_kiri.add_child(btn_menu)
+
 	# ==========================================================
 	# 2. POJOK KANAN ATAS: 2 Kartu Statistik (Saldo & Subscribers)
 	# ==========================================================
@@ -404,7 +436,7 @@ func _process(delta):
 	if not waktu_jalan:
 		return
 	var menit_sebelum = waktu_menit
-	waktu_menit += delta # 1 detik nyata = 1 menit game (24 jam = 24 menit!)
+	waktu_menit += delta * kecepatan_waktu # 1 detik nyata = 1 menit game (24 jam = 24 menit!)
 
 	# Ganti tanggal otomatis saat lewat tengah malam 00:00
 	if waktu_menit >= 1440.0:
@@ -567,6 +599,67 @@ func lanjut_hari():
 # ==========================================================
 # SISTEM AUTO SAVE & LOAD (user://save_rudi.json)
 # ==========================================================
+func _get_slot_path(slot: int) -> String:
+	return "user://save_rudi_slot" + str(slot) + ".json"
+
+func baca_ringkasan_slot(slot: int) -> Dictionary:
+	var p = _get_slot_path(slot)
+	if not FileAccess.file_exists(p) and slot == 1 and FileAccess.file_exists(SAVE_PATH):
+		p = SAVE_PATH
+	if not FileAccess.file_exists(p):
+		return {"ada": false, "teks": "Kosong", "detail": "Slot masih kosong"}
+	var f = FileAccess.open(p, FileAccess.READ)
+	if f == null:
+		return {"ada": false, "teks": "Kosong", "detail": "Slot masih kosong"}
+	var d = JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(d) != TYPE_DICTIONARY:
+		return {"ada": false, "teks": "Kosong", "detail": "Slot masih kosong"}
+	var h_i = int(d.get("hari", 1))
+	var u_i = int(d.get("uang", 50000))
+	var s_i = int(d.get("subscribers", 0))
+	var wm = int(float(d.get("waktu_menit", 1130.0))) % 1440
+	var jam_s = "%02d:%02d" % [wm / 60, wm % 60]
+	return {
+		"ada": true,
+		"teks": "Hari " + str(h_i) + " • Rp " + _format_angka(u_i) + " • " + str(s_i) + " Subs",
+		"detail": "Hari " + str(h_i) + "  •  Jam " + jam_s + "  •  Saldo: Rp " + _format_angka(u_i) + "  •  Subs: " + str(s_i)
+	}
+
+func muat_slot(slot: int):
+	slot_aktif = slot
+	muat_game()
+	_update_tampilan()
+	_update_siklus_matahari()
+
+func hapus_slot(slot: int):
+	var p = _get_slot_path(slot)
+	if FileAccess.file_exists(p):
+		DirAccess.remove_absolute(p)
+	if slot == 1 and FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(SAVE_PATH)
+
+func mulai_permainan_baru():
+	hapus_slot(slot_aktif)
+	uang = 50000
+	subscribers = 0
+	energi = max_energi
+	hari = 1
+	tanggal = 1
+	bulan = 1
+	tahun = 2027
+	hari_ke_minggu = 5
+	waktu_menit = 18.0 * 60.0 + 50.0
+	riwayat_transaksi = []
+	var pc = get_node_or_null("pc_setup")
+	if pc != null and "lv_mic" in pc:
+		pc.lv_mic = 1; pc.lv_cam = 1; pc.lv_net = 1
+		pc.total_stream = 0; pc.total_penghasilan = 0
+		if pc.has_method("_update_tombol_upgrade"): pc._update_tombol_upgrade()
+	_update_tampilan()
+	_update_siklus_matahari()
+	simpan_game()
+
 func simpan_game():
 	var pc = get_node_or_null("pc_setup")
 	var lemari = get_node_or_null("lemari_led")
@@ -598,15 +691,18 @@ func simpan_game():
 		"sudah_klaim_sponsor": hp_rudi.sudah_klaim_sponsor if (hp_rudi != null and "sudah_klaim_sponsor" in hp_rudi) else false
 	}
 
-	var f = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var f = FileAccess.open(_get_slot_path(slot_aktif), FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(data, "\t"))
 		f.close()
 
 func muat_game():
-	if not FileAccess.file_exists(SAVE_PATH):
+	var p = _get_slot_path(slot_aktif)
+	if not FileAccess.file_exists(p) and slot_aktif == 1 and FileAccess.file_exists(SAVE_PATH):
+		p = SAVE_PATH
+	if not FileAccess.file_exists(p):
 		return
-	var f = FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var f = FileAccess.open(p, FileAccess.READ)
 	if f == null:
 		return
 	var parsed = JSON.parse_string(f.get_as_text())
