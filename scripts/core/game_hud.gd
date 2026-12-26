@@ -174,9 +174,9 @@ func _update_siklus_matahari():
 	sun_light.light_color = s_col
 	sun_light.light_energy = s_en
 
-	# Sesuaikan terang lampu kamar agar tidak overexposed saat siang terik
-	if lampu_kamar != null and lampu_nyala:
-		lampu_kamar.light_energy = lerp(0.85, 0.32, clamp(s_en / 1.15, 0.0, 1.0))
+	# Sesuaikan terang lampu kamar agar tidak overexposed saat siang terik (0.0 jika mati)
+	if lampu_kamar != null:
+		lampu_kamar.light_energy = lerp(0.85, 0.32, clamp(s_en / 1.15, 0.0, 1.0)) if lampu_nyala else 0.0
 
 	if window_light != null:
 		window_light.light_color = w_col

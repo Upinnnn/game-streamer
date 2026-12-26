@@ -57,7 +57,7 @@ func _ready():
 	ui_prompt.visible = false
 	ui_prompt.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	ui_prompt.gui_input.connect(func(ev):
-		if (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT) or (ev is InputEventScreenTouch and ev.pressed):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			if not sedang_proses and _boleh_tidur_sekarang() and not _lampu_masih_nyala():
 				mulai_tidur()
 	)

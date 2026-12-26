@@ -70,7 +70,7 @@ func _buat_ui():
 	ui_prompt.visible = false
 	ui_prompt.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	ui_prompt.gui_input.connect(func(ev):
-		if (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT) or (ev is InputEventScreenTouch and ev.pressed):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			if not menu_terbuka:
 				menu_terbuka = true
 				bulan_tampil = root.bulan if (root != null and "bulan" in root) else 1

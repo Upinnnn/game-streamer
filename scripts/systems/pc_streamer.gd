@@ -400,7 +400,7 @@ func _buat_ui():
 	ui_prompt.visible = false
 	ui_prompt.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	ui_prompt.gui_input.connect(func(ev):
-		if (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT) or (ev is InputEventScreenTouch and ev.pressed):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			_buka_pc_interaksi()
 	)
 	ui_prompt.add_theme_stylebox_override("panel", _box_style(Color(0.06, 0.07, 0.12, 0.90), Color(0.32, 0.85, 1.0, 0.85), 12, 2, 16, 8))
