@@ -1,16 +1,18 @@
 [gd_scene format=3 uid="uid://bo4d7ie76m6fc"]
 
 [ext_resource type="PackedScene" uid="uid://b7tx0aj6r6e0a" path="res://assets/ext_komplek/pohon_mangga.glb" id="15_lk0eo"]
+[ext_resource type="PackedScene" uid="uid://cln2r47osbh3f" path="res://assets/ext_komplek/gerobak_bakso.glb" id="ScBakso"]
 [ext_resource type="PackedScene" uid="uid://dfqsj8gdlnefa" path="res://assets/ext_komplek/rumah_kampung_hijau.glb" id="ScKampungHijau"]
 [ext_resource type="PackedScene" uid="uid://dj0cy1nou12va" path="res://assets/ext_komplek/pohon_kelapa.glb" id="ScKelapa"]
 [ext_resource type="PackedScene" path="res://assets/ext_komplek/pohon_mangga_detail.tscn" id="ScMangga"]
+[ext_resource type="PackedScene" uid="uid://htx7ri7chfed" path="res://assets/characters/mas_ipit.glb" id="ScMasIpit"]
+[ext_resource type="PackedScene" uid="uid://rtjoko001avt" path="res://assets/characters/rt_joko.glb" id="ScRtJoko"]
 [ext_resource type="PackedScene" uid="uid://dde835535l1ed" path="res://assets/ext_komplek/scoopy.glb" id="ScMotor"]
 [ext_resource type="PackedScene" uid="uid://xinq8swkryxd" path="res://assets/ext_komplek/pagar_komplek.glb" id="ScPagar"]
 [ext_resource type="PackedScene" uid="uid://dvpbhliba8pu3" path="res://assets/ext_komplek/pohon_pisang.glb" id="ScPisang"]
 [ext_resource type="PackedScene" uid="uid://b8wbuityl7o7t" path="res://assets/ext_komplek/pot_semak.glb" id="ScPot"]
 [ext_resource type="PackedScene" uid="uid://eu61xs7fs4ow" path="res://assets/ext_komplek/rumah_rudi.glb" id="ScRumah"]
 [ext_resource type="PackedScene" uid="uid://blvcmrt1e13dk" path="res://assets/ext_komplek/rumah_salmon.glb" id="ScSalmon"]
-[ext_resource type="PackedScene" path="res://assets/ext_komplek/gerobak_bakso.glb" id="ScBakso"]
 [ext_resource type="PackedScene" uid="uid://dcgoqunbq4ga8" path="res://assets/ext_komplek/rumah_semen_abu.glb" id="ScSemenAbu"]
 [ext_resource type="PackedScene" uid="uid://d4gn48sw17j70" path="res://assets/ext_komplek/rumah_skandinavia.glb" id="ScSkandi"]
 [ext_resource type="PackedScene" uid="uid://0yl6y5rah0n6" path="res://assets/ext_komplek/rumah_tetangga.glb" id="ScTetangga"]
@@ -63,9 +65,6 @@ data = PackedVector3Array(-0.875, 0, 0.35999998, 0.875, 0.56, 0.35999998, 0.875,
 [sub_resource type="BoxShape3D" id="BoxScoopy"]
 size = Vector3(0.42, 0.7, 1.02)
 
-[sub_resource type="BoxShape3D" id="BoxBakso"]
-size = Vector3(2.8, 2.2, 1.15)
-
 [sub_resource type="PlaneMesh" id="MeshPanah"]
 size = Vector2(1.45, 1.45)
 
@@ -81,6 +80,9 @@ roughness = 0.96
 [sub_resource type="StandardMaterial3D" id="MatTembokKebun"]
 albedo_color = Color(0.82, 0.8, 0.76, 1)
 roughness = 0.9
+
+[sub_resource type="BoxShape3D" id="BoxBakso"]
+size = Vector3(2.8, 2.2, 1.15)
 
 [node name="KomplekLuar" type="Node3D" unique_id=1653237536]
 
@@ -419,24 +421,29 @@ light_energy = 0.0
 omni_range = 14.0
 omni_attenuation = 0.85
 
-[node name="GerobakBakso" parent="." instance=ExtResource("ScBakso")]
+[node name="GerobakBakso" parent="." unique_id=336354482 instance=ExtResource("ScBakso")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.8, 0.12, -1.25)
 
-[node name="KolisiBakso" type="StaticBody3D" parent="GerobakBakso"]
+[node name="KolisiBakso" type="StaticBody3D" parent="GerobakBakso" unique_id=2077419077]
 
-[node name="Shape" type="CollisionShape3D" parent="GerobakBakso/KolisiBakso"]
+[node name="Shape" type="CollisionShape3D" parent="GerobakBakso/KolisiBakso" unique_id=1629003392]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 1.1, 0)
 shape = SubResource("BoxBakso")
 
-[node name="LampuRumahBakso" type="OmniLight3D" parent="."]
+[node name="LampuRumahBakso" type="OmniLight3D" parent="." unique_id=1274915682]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.85, 2.45, -1.15)
 light_color = Color(1, 0.88, 0.56, 1)
 light_energy = 0.0
 omni_range = 8.0
-omni_attenuation = 1.0
 
-[node name="TitikBakso" type="Node3D" parent="."]
+[node name="TitikBakso" type="Node3D" parent="." unique_id=43366670]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.8, 0.12, 0.15)
+
+[node name="MasIpit" parent="." unique_id=731510568 instance=ExtResource("ScMasIpit")]
+transform = Transform3D(1.42, 0, 0, 0, 1.42, 0, 0, 0, 1.42, 8.45, 0.12, -0.45)
+
+[node name="RtJoko" parent="." unique_id=731510999 instance=ExtResource("ScRtJoko")]
+transform = Transform3D(1.42, 0, 0, 0, 1.42, 0, 0, 0, 1.42, -2.5, 0.12, 3.3)
 
 [editable path="PotSemak1"]
 [editable path="PotSemak2"]

@@ -21,6 +21,7 @@ const HpRudiScript = preload("res://scripts/systems/hp_rudi.gd")
 const TasRudiScript = preload("res://scripts/systems/tas_rudi.gd")
 const SofaGamingScript = preload("res://scripts/interactables/sofa_gaming.gd")
 const AreaLuarScript = preload("res://scripts/systems/area_luar.gd")
+const AdminPanelScript = preload("res://scripts/systems/admin_panel.gd")
 const SplashIntroScript = preload("res://scripts/core/splash_intro.gd")
 const MainMenuScript = preload("res://scripts/core/main_menu.gd")
 const SAVE_PATH = "user://save_rudi.json"
@@ -32,9 +33,14 @@ var subscribers = 0
 var energi = 100
 var max_energi = 100
 var riwayat_transaksi: Array = []
+var keakraban_npc: Dictionary = {"mas_ipit": 0, "rt_joko": 0}
+var daftar_vlog: Array = []
+var total_vlog_upload: int = 0
 var hp_rudi: Node
 var tas_rudi: Node
 var main_menu: Node
+var bgm_lofi: AudioStreamPlayer
+var bgm_lofi_aktif: bool = true
 var _auto_save_cd: float = 15.0
 var spawn_awal_pos: Vector3 = Vector3.ZERO
 var last_safe_pos: Vector3 = Vector3.ZERO
@@ -80,6 +86,7 @@ func _ready():
 	_buat_hud()
 	_setup_matahari()
 	_terapkan_tekstur_lantai()
+	_setup_bgm_lofi()
 	hp_rudi = HpRudiScript.new()
 	hp_rudi.name = "HpRudi"
 	add_child(hp_rudi)
@@ -92,6 +99,9 @@ func _ready():
 	var area_luar = AreaLuarScript.new()
 	area_luar.name = "AreaLuar"
 	add_child(area_luar)
+	var admin_panel = AdminPanelScript.new()
+	admin_panel.name = "AdminPanel"
+	add_child(admin_panel)
 	main_menu = MainMenuScript.new()
 	main_menu.name = "MainMenu"
 	add_child(main_menu)
@@ -117,6 +127,25 @@ func _terapkan_tekstur_lantai():
 		mat.uv1_scale = Vector3(4.0, 4.0, 4.0)
 		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		lantai.material = mat
+
+func _setup_bgm_lofi():
+	bgm_lofi = AudioStreamPlayer.new()
+	bgm_lofi.name = "BgmLofi"
+	bgm_lofi.volume_db = -11.5
+	var st = load("res://assets/audio/bgm_lofi_chill.wav")
+	if st != null:
+		if st is AudioStreamWAV:
+			st.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			st.loop_begin = 0
+			st.loop_end = int(st.get_length() * st.mix_rate)
+		bgm_lofi.stream = st
+	bgm_lofi.finished.connect(func():
+		if bgm_lofi_aktif and bgm_lofi != null and bgm_lofi.stream != null:
+			bgm_lofi.play()
+	)
+	add_child(bgm_lofi)
+	if bgm_lofi_aktif and bgm_lofi.stream != null:
+		bgm_lofi.play()
 
 func _muat_game_awal():
 	muat_game()
@@ -472,6 +501,13 @@ func _format_angka(n: int) -> String:
 	return ("-" + hasil) if n < 0 else hasil
 
 func _process(delta):
+	# Atur volume backsound Lo-Fi (otomatis pelan halus saat sedang live streaming di PC!)
+	if bgm_lofi != null and bgm_lofi_aktif:
+		var pc_n = get_node_or_null("pc_setup")
+		var lagi_live = (pc_n != null and "sedang_live" in pc_n and pc_n.sedang_live)
+		var target_db = -26.0 if lagi_live else -11.5
+		bgm_lofi.volume_db = lerpf(bgm_lofi.volume_db, target_db, 4.0 * delta)
+
 	if not waktu_jalan:
 		return
 	var menit_sebelum = waktu_menit
@@ -729,6 +765,38 @@ func mulai_permainan_baru():
 	_update_siklus_matahari()
 	simpan_game()
 
+func get_poin_keakraban(npc_id: String) -> int:
+	return clamp(int(keakraban_npc.get(npc_id, 0)), 0, 100)
+
+func get_level_keakraban(npc_id: String) -> int:
+	var p = get_poin_keakraban(npc_id)
+	if p >= 70:
+		return 3 # Bestie
+	elif p >= 30:
+		return 2 # Akrab
+	return 1 # Kenalan
+
+func get_label_keakraban(npc_id: String) -> String:
+	var p = get_poin_keakraban(npc_id)
+	var lv = get_level_keakraban(npc_id)
+	if lv == 3:
+		return "❤️ Bestie (" + str(p) + "/100)"
+	elif lv == 2:
+		return "💛 Akrab (" + str(p) + "/100)"
+	return "🤍 Kenalan (" + str(p) + "/100)"
+
+func tambah_keakraban(npc_id: String, jumlah: int) -> bool:
+	var lv_lama = get_level_keakraban(npc_id)
+	var p_baru = clamp(get_poin_keakraban(npc_id) + jumlah, 0, 100)
+	keakraban_npc[npc_id] = p_baru
+	var lv_baru = get_level_keakraban(npc_id)
+	simpan_game()
+	return lv_baru > lv_lama
+
+func tambah_vlog(data_vlog: Dictionary):
+	daftar_vlog.append(data_vlog)
+	simpan_game()
+
 func simpan_game():
 	var pc = get_node_or_null("pc_setup")
 	var lemari = get_node_or_null("lemari_led")
@@ -759,6 +827,9 @@ func simpan_game():
 		"sisa_instaklik": hp_rudi.sisa_instaklik if (hp_rudi != null and "sisa_instaklik" in hp_rudi) else 2,
 		"sudah_klaim_sponsor": hp_rudi.sudah_klaim_sponsor if (hp_rudi != null and "sudah_klaim_sponsor" in hp_rudi) else false,
 		"isi_tas": tas_rudi.isi_tas if (tas_rudi != null and "isi_tas" in tas_rudi) else {},
+		"keakraban_npc": keakraban_npc,
+		"daftar_vlog": daftar_vlog,
+		"total_vlog_upload": total_vlog_upload,
 		"has_pos": _ada_pos_aman,
 		"pos_x": last_safe_pos.x,
 		"pos_y": last_safe_pos.y,
@@ -801,6 +872,11 @@ func muat_game():
 	waktu_menit = float(parsed.get("waktu_menit", waktu_menit))
 	if parsed.has("riwayat_transaksi") and typeof(parsed["riwayat_transaksi"]) == TYPE_ARRAY:
 		riwayat_transaksi = parsed["riwayat_transaksi"]
+	if parsed.has("keakraban_npc") and typeof(parsed["keakraban_npc"]) == TYPE_DICTIONARY:
+		keakraban_npc = {"mas_ipit": int(parsed["keakraban_npc"].get("mas_ipit", 0)), "rt_joko": int(parsed["keakraban_npc"].get("rt_joko", 0))}
+	if parsed.has("daftar_vlog") and typeof(parsed["daftar_vlog"]) == TYPE_ARRAY:
+		daftar_vlog = parsed["daftar_vlog"]
+	total_vlog_upload = int(parsed.get("total_vlog_upload", 0))
 
 	var pc = get_node_or_null("pc_setup")
 	if pc != null and "lv_mic" in pc:

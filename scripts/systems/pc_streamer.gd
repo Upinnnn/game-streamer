@@ -91,6 +91,9 @@ var lbl_ch_subs: Label
 var lbl_ch_live: Label
 var lbl_ch_uang: Label
 var lbl_ch_gear: Label
+var box_vlog_pc: VBoxContainer
+var lbl_vlog_status: Label
+var sedang_upload_vlog: bool = false
 var lbl_ch_next: Label
 var bar_ch_rank: ProgressBar
 var lbl_channel_info: Label
@@ -1080,7 +1083,7 @@ func _buat_kartu_stat(parent: Control, judul: String, accent: Color) -> Label:
 	return lv
 
 func _buat_app_channel(parent: Control):
-	var res = _buat_kerangka_jendela(parent, "RudiTube Studio — Browser", 690, 415, Color(0.95, 0.26, 0.42, 0.85), "res://assets/ui/pc/icon_tube.png")
+	var res = _buat_kerangka_jendela(parent, "RudiTube Studio — Browser", 700, 505, Color(0.95, 0.26, 0.42, 0.85), "res://assets/ui/pc/icon_tube.png")
 	win_channel = res[0]
 	var v: VBoxContainer = res[1]
 
@@ -1157,6 +1160,39 @@ func _buat_app_channel(parent: Control):
 	lbl_ch_gear.add_theme_font_size_override("font_size", 12)
 	lbl_ch_gear.add_theme_color_override("font_color", Color(0.65, 0.72, 0.84))
 	v.add_child(lbl_ch_gear)
+
+	# Bagian Upload Vlog Luar Rumah (Review Bakso, Wawancara Pak RT, Vlog Komplek)
+	var sep_v = ColorRect.new()
+	sep_v.custom_minimum_size = Vector2(0, 1)
+	sep_v.color = Color(1, 1, 1, 0.12)
+	v.add_child(sep_v)
+
+	var vh_head = HBoxContainer.new()
+	v.add_child(vh_head)
+
+	var l_vt = Label.new()
+	l_vt.text = "📹 UPLOAD VLOG LUAR RUMAH"
+	l_vt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l_vt.add_theme_font_size_override("font_size", 13)
+	l_vt.add_theme_color_override("font_color", Color(1.0, 0.65, 0.72))
+	vh_head.add_child(l_vt)
+
+	lbl_vlog_status = Label.new()
+	lbl_vlog_status.text = "Rekam vlog di luar rumah lalu upload di sini!"
+	lbl_vlog_status.add_theme_font_size_override("font_size", 11)
+	lbl_vlog_status.add_theme_color_override("font_color", Color(0.55, 0.92, 0.72))
+	vh_head.add_child(lbl_vlog_status)
+
+	var sc_v = ScrollContainer.new()
+	sc_v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc_v.custom_minimum_size = Vector2(0, 125)
+	sc_v.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(sc_v)
+
+	box_vlog_pc = VBoxContainer.new()
+	box_vlog_pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box_vlog_pc.add_theme_constant_override("separation", 6)
+	sc_v.add_child(box_vlog_pc)
 
 func _buat_app_note(parent: Control):
 	var res = _buat_kerangka_jendela(parent, "catatan_streamer.txt — Notepad", 520, 340, Color(0.95, 0.75, 0.22, 0.85), "res://assets/ui/pc/icon_note.png")
@@ -1355,6 +1391,101 @@ func _update_channel_info():
 	bar_ch_rank.value = min(subs, next_target)
 	lbl_ch_next.text = "Menuju " + next_name + ":  " + str(subs) + " / " + str(next_target) + " Subs"
 	lbl_ch_gear.text = "Gear Aktif:  Mic Lv." + str(lv_mic) + "  •  Webcam Lv." + str(lv_cam) + "  •  Internet Lv." + str(lv_net)
+	_bangun_daftar_vlog_pc()
+
+func _bangun_daftar_vlog_pc():
+	if box_vlog_pc == null:
+		return
+	for c in box_vlog_pc.get_children():
+		c.queue_free()
+	var list_v: Array = root.daftar_vlog if (root != null and "daftar_vlog" in root) else []
+	if list_v.size() == 0:
+		var l_kosong = Label.new()
+		l_kosong.text = "Belum ada rekaman vlog. Keluar rumah & klik '📹 Rekam Vlog' (Review Bakso / Wawancara Pak RT)!"
+		l_kosong.autowrap_mode = TextServer.AUTOWRAP_WORD
+		l_kosong.add_theme_font_size_override("font_size", 12)
+		l_kosong.add_theme_color_override("font_color", Color(0.62, 0.68, 0.78))
+		box_vlog_pc.add_child(l_kosong)
+		return
+
+	var mult_pc = 1.0 + (lv_cam - 1) * 0.15 + (lv_net - 1) * 0.10
+	for i in range(list_v.size()):
+		var dv = list_v[i]
+		if typeof(dv) != TYPE_DICTIONARY:
+			continue
+		var card = PanelContainer.new()
+		card.add_theme_stylebox_override("panel", _box_style(Color(0.11, 0.13, 0.20, 1.0), Color(0.95, 0.30, 0.48, 0.45), 10, 1, 10, 8))
+		box_vlog_pc.add_child(card)
+
+		var h = HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		card.add_child(h)
+
+		var tv = VBoxContainer.new()
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(tv)
+
+		var l1 = Label.new()
+		l1.text = "[" + str(dv.get("kategori", "Vlog")) + "] " + str(dv.get("judul", "Vlog Rudi"))
+		l1.add_theme_font_size_override("font_size", 13)
+		l1.add_theme_color_override("font_color", Color(1, 1, 1))
+		tv.add_child(l1)
+
+		var v_est = int(round(int(dv.get("est_views", 700)) * mult_pc))
+		var s_est = int(round(int(dv.get("est_subs", 7)) * mult_pc))
+		var u_est = int(round(int(dv.get("est_uang", 16000)) * mult_pc))
+		var l2 = Label.new()
+		l2.text = "Est. " + str(v_est) + " Views  •  +" + str(s_est) + " Subs  •  +" + _fmt_rp(u_est) + " AdSense"
+		l2.add_theme_font_size_override("font_size", 11)
+		l2.add_theme_color_override("font_color", Color(0.58, 0.92, 0.72))
+		tv.add_child(l2)
+
+		var idx_cap = i
+		var b_up = Button.new()
+		b_up.text = " 🚀 Upload "
+		b_up.custom_minimum_size = Vector2(98, 32)
+		b_up.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b_up.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		b_up.add_theme_stylebox_override("normal", _box_style(Color(0.84, 0.18, 0.34, 1.0), Color(1.0, 0.45, 0.58, 0.8), 8, 1, 8, 4))
+		b_up.add_theme_color_override("font_color", Color(1, 1, 1))
+		b_up.pressed.connect(func(): _upload_vlog_index(idx_cap))
+		h.add_child(b_up)
+
+func _upload_vlog_index(idx: int):
+	if sedang_upload_vlog or root == null or not ("daftar_vlog" in root):
+		return
+	if idx < 0 or idx >= root.daftar_vlog.size():
+		return
+	sedang_upload_vlog = true
+	var dv: Dictionary = root.daftar_vlog[idx]
+	var mult_pc = 1.0 + (lv_cam - 1) * 0.15 + (lv_net - 1) * 0.10
+	var final_views = int(round(int(dv.get("est_views", 700)) * mult_pc))
+	var final_subs = int(round(int(dv.get("est_subs", 7)) * mult_pc))
+	var final_uang = int(round(int(dv.get("est_uang", 16000)) * mult_pc))
+
+	if lbl_vlog_status != null:
+		lbl_vlog_status.text = "⏳ Mengupload vlog ke RudiTube..."
+	await get_tree().create_timer(1.1).timeout
+	if not is_inside_tree():
+		sedang_upload_vlog = false
+		return
+
+	if idx < root.daftar_vlog.size():
+		root.daftar_vlog.remove_at(idx)
+	if root.has_method("tambah_subs"):
+		root.tambah_subs(final_subs)
+	if root.has_method("tambah_uang"):
+		root.tambah_uang(final_uang, "AdSense Vlog: " + str(dv.get("kategori", "Vlog")))
+	total_penghasilan += final_uang
+	if "total_vlog_upload" in root:
+		root.total_vlog_upload += 1
+	if root.has_method("simpan_game"):
+		root.simpan_game()
+	_putar_sfx("res://assets/audio/sfx_notif.wav")
+	if lbl_vlog_status != null:
+		lbl_vlog_status.text = "🎉 Terupload! " + str(final_views) + " Views • +" + str(final_subs) + " Subs • +" + _fmt_rp(final_uang)
+	sedang_upload_vlog = false
+	_update_channel_info()
 
 func _is_rgb_aktif() -> bool:
 	return saklar != null and "lampu_nyala" in saklar and not saklar.lampu_nyala

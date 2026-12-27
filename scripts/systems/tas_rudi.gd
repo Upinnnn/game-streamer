@@ -55,6 +55,42 @@ const KATALOG_ITEM = {
 		"desc": "Barang bawaan wajib. Tidak bisa dibuang.",
 		"jenis": "kunci",
 		"nilai": 0
+	},
+	"bakso_biasa": {
+		"nama": "Bakso Biasa (Bungkus)",
+		"ikon": "🍜",
+		"gambar": "res://assets/ui/menu_bakso/bakso_biasa.jpg",
+		"warna": Color(1.0, 0.62, 0.22),
+		"desc": "Bakso kuah gurih dari Mas Ipit (+32 Stamina).",
+		"jenis": "stamina",
+		"nilai": 32
+	},
+	"bakso_urat": {
+		"nama": "Bakso Urat Jumbo (Bungkus)",
+		"ikon": "🍜",
+		"gambar": "res://assets/ui/menu_bakso/bakso_urat.jpg",
+		"warna": Color(0.96, 0.45, 0.18),
+		"desc": "Bakso urat sambal pedas Mas Ipit (+50 Stamina).",
+		"jenis": "stamina",
+		"nilai": 50
+	},
+	"mie_ayam_bakso": {
+		"nama": "Mie Ayam Bakso (Bungkus)",
+		"ikon": "🍲",
+		"gambar": "res://assets/ui/menu_bakso/mie_ayam_bakso.jpg",
+		"warna": Color(0.95, 0.72, 0.22),
+		"desc": "Mie ayam bakso komplit Mas Ipit (+60 Stamina).",
+		"jenis": "stamina",
+		"nilai": 60
+	},
+	"es_teh_ipit": {
+		"nama": "Es Teh Manis Mas Ipit",
+		"ikon": "🧋",
+		"gambar": "res://assets/ui/menu_bakso/es_teh_manis.jpg",
+		"warna": Color(0.78, 0.52, 0.22),
+		"desc": "Es teh manis segar bungkusan Mas Ipit (+15 Stamina).",
+		"jenis": "stamina",
+		"nilai": 15
 	}
 }
 
@@ -267,17 +303,29 @@ func _bangun_daftar_item():
 		card.add_child(h)
 
 		var badge = PanelContainer.new()
-		badge.custom_minimum_size = Vector2(44, 44)
+		badge.custom_minimum_size = Vector2(46, 46)
 		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		badge.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 		badge.add_theme_stylebox_override("panel", _st(info["warna"].darkened(0.55), info["warna"], 10, 1, 0, 0))
 		h.add_child(badge)
 
-		var li = Label.new()
-		li.text = info["ikon"]
-		li.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		li.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		li.add_theme_font_size_override("font_size", 22)
-		badge.add_child(li)
+		var tex_item: Texture2D = null
+		if info.has("gambar"):
+			tex_item = load(info["gambar"]) as Texture2D
+		if tex_item != null:
+			var tr = TextureRect.new()
+			tr.texture = tex_item
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tr.custom_minimum_size = Vector2(46, 46)
+			badge.add_child(tr)
+		else:
+			var li = Label.new()
+			li.text = info["ikon"]
+			li.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			li.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			li.add_theme_font_size_override("font_size", 22)
+			badge.add_child(li)
 
 		var tv = VBoxContainer.new()
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
