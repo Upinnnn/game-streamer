@@ -239,23 +239,39 @@ func _update_siklus_matahari():
 	var lampu_nyala = true
 	if saklar_ref != null and "lampu_nyala" in saklar_ref:
 		lampu_nyala = saklar_ref.lampu_nyala
+	var al_ref = get_node_or_null("AreaLuar")
+	var sedang_di_luar = (al_ref != null and "di_luar_rumah" in al_ref and al_ref.di_luar_rumah)
 
-	# Matahari & sinar jendela TIDAK ikut redup saat lampu kamar dimatikan!
+	# Pakai maksimal 1 DirectionalLight3D aktif agar GPU mobile tidak me-render 2 pass!
 	sun_light.light_color = s_col
 	sun_light.light_energy = s_en
 
-	# Sesuaikan terang lampu kamar agar tidak overexposed saat siang terik (0.0 jika mati)
-	if lampu_kamar != null:
-		lampu_kamar.light_energy = lerp(0.85, 0.32, clamp(s_en / 1.15, 0.0, 1.0)) if lampu_nyala else 0.0
+	if sedang_di_luar:
+		sun_light.visible = true
+		if lampu_kamar != null:
+			lampu_kamar.visible = false
+	else:
+		if lampu_kamar != null and lampu_nyala:
+			sun_light.visible = false
+			lampu_kamar.visible = true
+			lampu_kamar.light_color = Color(1.0, 0.98, 0.95).lerp(s_col, clamp(s_en * 0.45, 0.0, 0.5))
+			lampu_kamar.light_energy = lerp(0.85, 1.05, clamp(s_en / 1.15, 0.0, 1.0))
+		else:
+			if lampu_kamar != null:
+				lampu_kamar.visible = false
+				lampu_kamar.light_energy = 0.0
+			sun_light.visible = (s_en > 0.15)
 
 	if window_light != null:
 		window_light.light_color = w_col
 		window_light.light_energy = w_en
+		window_light.visible = (not sedang_di_luar) and (w_en > 0.1)
 
 	if sun_beam != null:
 		sun_beam.light_color = s_col
 		var is_siang = (jam_f >= 5.5 and jam_f <= 19.0)
-		sun_beam.light_energy = (w_en * 2.2) if is_siang else 0.15
+		sun_beam.visible = (not sedang_di_luar) and is_siang
+		sun_beam.light_energy = (w_en * 2.2) if is_siang else 0.0
 		if is_siang:
 			var prog_b = clamp((jam_f - 5.5) / 13.5, 0.0, 1.0)
 			var beam_pitch = lerp(-22.0, -52.0, sin(prog_b * PI))

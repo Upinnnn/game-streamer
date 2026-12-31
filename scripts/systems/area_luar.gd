@@ -354,48 +354,62 @@ func _bangun_dunia_luar():
 		pos_bakso = OFFSET_LUAR + n_bakso.position
 		ada_bakso = true
 
-	# Pasang animasi Mas Ipit: nyender (sender.fbx), jalan (Walking.fbx), dan bikin bakso (Texting.fbx)!
+	# Pasang animasi Mas Ipit: dukung Sprite3D 2.5D, animasi bawaan GLB, atau fallback FBX!
 	var n_ipit = world.get_node_or_null("MasIpit")
 	if n_ipit != null:
 		mas_ipit = n_ipit as Node3D
 		pos_ipit_nyender = mas_ipit.position
-		var ap = n_ipit.find_child("AnimationPlayer", true, false) as AnimationPlayer
-		if ap == null:
-			ap = AnimationPlayer.new()
-			n_ipit.add_child(ap)
-		anim_ipit = ap
-		_muat_anim_ipit("sender", "res://assets/animations/sender.fbx")
-		_muat_anim_ipit("walk", "res://assets/animations/Walking.fbx")
-		_muat_anim_ipit("masak", "res://assets/animations/Texting.fbx")
+		if not mas_ipit.has_method("play_sprite_anim"):
+			var ap = n_ipit.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			if ap == null:
+				ap = AnimationPlayer.new()
+				n_ipit.add_child(ap)
+			anim_ipit = ap
+			if anim_ipit.has_animation("Idle") and anim_ipit.has_animation("Walk"):
+				for anm in ["Idle", "Walk", "Offer", "Wave", "Count"]:
+					if anim_ipit.has_animation(anm):
+						anim_ipit.get_animation(anm).loop_mode = Animation.LOOP_LINEAR
+				# Tetap muat animasi nyender (sender.fbx) untuk pose standby Mas Ipit!
+				_muat_anim_ipit("sender", "res://assets/animations/sender.fbx")
+			else:
+				_muat_anim_ipit("sender", "res://assets/animations/sender.fbx")
+				_muat_anim_ipit("walk", "res://assets/animations/Walking.fbx")
+				_muat_anim_ipit("masak", "res://assets/animations/Texting.fbx")
 		_main_anim_ipit("sender", true)
 
-	# Pasang tekstur kemeja abu-abu rapih + celana hitam rapih & animasi patroli pada Pak RT Joko!
+	# Pasang animasi patroli pada Pak RT Joko (dukung Sprite3D 2.5D, animasi bawaan GLB, atau FBX!)
 	var n_joko = world.get_node_or_null("RtJoko")
 	if n_joko != null:
 		rt_joko = n_joko as Node3D
 		joko_maks_beli_bakso = randi_range(1, 2)
-		_terapkan_baju_rt_joko(rt_joko)
-		var ap_j = n_joko.find_child("AnimationPlayer", true, false) as AnimationPlayer
-		if ap_j == null:
-			ap_j = AnimationPlayer.new()
-			n_joko.add_child(ap_j)
-		anim_joko = ap_j
-		var idle_list = anim_joko.get_animation_list()
-		if idle_list.size() > 0:
-			joko_anim_idle = idle_list[0]
-			var a_idle = anim_joko.get_animation(joko_anim_idle)
-			if a_idle != null:
-				a_idle.loop_mode = Animation.LOOP_LINEAR
-		var lib_w = load("res://assets/animations/Walking.fbx")
-		if lib_w is AnimationLibrary:
-			if anim_joko.has_animation_library("walk"):
-				anim_joko.remove_animation_library("walk")
-			anim_joko.add_animation_library("walk", lib_w)
-			var w_nm = _cari_anim_utama(lib_w)
-			if w_nm != "":
-				var a_w = lib_w.get_animation(w_nm)
-				if a_w != null:
-					a_w.loop_mode = Animation.LOOP_LINEAR
+		if not rt_joko.has_method("play_sprite_anim"):
+			_terapkan_baju_rt_joko(rt_joko)
+			var ap_j = n_joko.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			if ap_j == null:
+				ap_j = AnimationPlayer.new()
+				n_joko.add_child(ap_j)
+			anim_joko = ap_j
+			if anim_joko.has_animation("Idle") and anim_joko.has_animation("Walk"):
+				joko_anim_idle = "Idle"
+				anim_joko.get_animation("Idle").loop_mode = Animation.LOOP_LINEAR
+				anim_joko.get_animation("Walk").loop_mode = Animation.LOOP_LINEAR
+			else:
+				var idle_list = anim_joko.get_animation_list()
+				if idle_list.size() > 0:
+					joko_anim_idle = idle_list[0]
+					var a_idle = anim_joko.get_animation(joko_anim_idle)
+					if a_idle != null:
+						a_idle.loop_mode = Animation.LOOP_LINEAR
+				var lib_w = load("res://assets/animations/Walking.fbx")
+				if lib_w is AnimationLibrary:
+					if anim_joko.has_animation_library("walk"):
+						anim_joko.remove_animation_library("walk")
+					anim_joko.add_animation_library("walk", lib_w)
+					var w_nm = _cari_anim_utama(lib_w)
+					if w_nm != "":
+						var a_w = lib_w.get_animation(w_nm)
+						if a_w != null:
+							a_w.loop_mode = Animation.LOOP_LINEAR
 		_main_anim_joko("walk")
 	mobil_lewat = world.get_node_or_null("MobilPutih") as Node3D
 
@@ -883,6 +897,8 @@ func _set_visibilitas_area(keluar: bool):
 		for child in root_node.get_children():
 			if child is Node3D and child != self and child != player and child != cam_utama and child.name != "Matahari3D":
 				child.visible = not keluar
+		if root_node.has_method("_update_siklus_matahari"):
+			root_node._update_siklus_matahari()
 	_status_lampu_jalan = -1
 
 func _jeda_waktu_menu():
@@ -978,13 +994,31 @@ func _cari_anim_utama(lib: AnimationLibrary) -> String:
 	return ls[0] if ls.size() > 0 else ""
 
 func _main_anim_ipit(nama_lib: String, instan: bool = false):
-	if anim_ipit == null or not anim_ipit.has_animation_library(nama_lib):
+	if mas_ipit != null and mas_ipit.has_method("play_sprite_anim"):
+		mas_ipit.play_sprite_anim(nama_lib, instan)
 		return
-	var lib = anim_ipit.get_animation_library(nama_lib)
-	var aname = _cari_anim_utama(lib)
-	if aname == "":
+	if anim_ipit == null:
 		return
-	var full_name = nama_lib + "/" + aname
+	var full_name := ""
+	# Prioritaskan animasi nyender (sender.fbx), lalu animasi bawaan GLB (Walk, Offer, Idle)
+	if nama_lib == "sender" and anim_ipit.has_animation_library("sender"):
+		var lib_s = anim_ipit.get_animation_library("sender")
+		var aname_s = _cari_anim_utama(lib_s)
+		if aname_s != "":
+			full_name = "sender/" + aname_s
+	elif nama_lib == "sender" and anim_ipit.has_animation("Idle"):
+		full_name = "Idle"
+	elif nama_lib == "walk" and anim_ipit.has_animation("Walk"):
+		full_name = "Walk"
+	elif nama_lib == "masak" and anim_ipit.has_animation("Offer"):
+		full_name = "Offer"
+	elif anim_ipit.has_animation_library(nama_lib):
+		var lib = anim_ipit.get_animation_library(nama_lib)
+		var aname = _cari_anim_utama(lib)
+		if aname != "":
+			full_name = nama_lib + "/" + aname
+	if full_name == "":
+		return
 	if instan:
 		anim_ipit.play(full_name)
 		anim_ipit.advance(0.0)
@@ -1036,8 +1070,8 @@ func _proses_masak_bakso(nm: String, stam: int, dibungkus: bool = false, id_item
 	var y_base = pos_ipit_nyender.y
 	var spd_npc: float = player.kecepatan if (player != null and "kecepatan" in player) else 2.5
 	await _jalan_ipit_ke(Vector3(7.15, y_base, -0.45), spd_npc)
-	await _jalan_ipit_ke(Vector3(7.15, y_base, -1.82), spd_npc)
-	await _jalan_ipit_ke(Vector3(8.65, y_base, -1.82), spd_npc)
+	await _jalan_ipit_ke(Vector3(7.15, y_base, -2.18), spd_npc)
+	await _jalan_ipit_ke(Vector3(8.65, y_base, -2.18), spd_npc)
 	await _putar_ipit_ke(0.0, 0.22)
 
 	# 2. Animasi meracik bakso pakai animasi main HP (Texting.fbx) + loading bar di atas kepala!
@@ -1081,7 +1115,7 @@ func _proses_masak_bakso(nm: String, stam: int, dibungkus: bool = false, id_item
 
 	# 4. Mas Ipit jalan balik ke depan gerobak & nyender santai lagi!
 	_main_anim_ipit("walk")
-	await _jalan_ipit_ke(Vector3(7.15, y_base, -1.82), spd_npc)
+	await _jalan_ipit_ke(Vector3(7.15, y_base, -2.18), spd_npc)
 	await _jalan_ipit_ke(Vector3(7.15, y_base, -0.45), spd_npc)
 	await _jalan_ipit_ke(pos_ipit_nyender, spd_npc)
 	await _putar_ipit_ke(0.0, 0.25)
@@ -1417,15 +1451,25 @@ func _terapkan_baju_rt_joko(n_joko: Node3D):
 			mesh_look.set_surface_override_material(s_idx, mat_baru)
 
 func _main_anim_joko(mode: String):
+	if rt_joko != null and rt_joko.has_method("play_sprite_anim"):
+		if joko_anim_aktif == mode:
+			return
+		joko_anim_aktif = mode
+		rt_joko.play_sprite_anim(mode)
+		return
 	if anim_joko == null or joko_anim_aktif == mode:
 		return
 	joko_anim_aktif = mode
-	if mode == "walk" and anim_joko.has_animation_library("walk"):
-		var lib = anim_joko.get_animation_library("walk")
-		var nm = _cari_anim_utama(lib)
-		if nm != "":
-			anim_joko.play("walk/" + nm, 0.2)
+	if mode == "walk":
+		if anim_joko.has_animation("Walk"):
+			anim_joko.play("Walk", 0.2)
 			return
+		elif anim_joko.has_animation_library("walk"):
+			var lib = anim_joko.get_animation_library("walk")
+			var nm = _cari_anim_utama(lib)
+			if nm != "":
+				anim_joko.play("walk/" + nm, 0.2)
+				return
 	if joko_anim_idle != "" and anim_joko.has_animation(joko_anim_idle):
 		anim_joko.play(joko_anim_idle, 0.2)
 
@@ -1639,8 +1683,8 @@ func _sekuens_joko_beli_bakso():
 
 	_main_anim_ipit("walk")
 	await _jalan_ipit_ke(Vector3(7.15, y_i, -0.45), spd_npc)
-	await _jalan_ipit_ke(Vector3(7.15, y_i, -1.82), spd_npc)
-	await _jalan_ipit_ke(Vector3(8.65, y_i, -1.82), spd_npc)
+	await _jalan_ipit_ke(Vector3(7.15, y_i, -2.18), spd_npc)
+	await _jalan_ipit_ke(Vector3(8.65, y_i, -2.18), spd_npc)
 	await _putar_ipit_ke(0.0, 0.22)
 
 	_main_anim_ipit("masak")
@@ -1674,7 +1718,7 @@ func _sekuens_joko_beli_bakso():
 	_jalan_joko_balik_ke_jalan(y_j, spd_npc)
 
 	_main_anim_ipit("walk")
-	await _jalan_ipit_ke(Vector3(7.15, y_i, -1.82), spd_npc)
+	await _jalan_ipit_ke(Vector3(7.15, y_i, -2.18), spd_npc)
 	await _jalan_ipit_ke(Vector3(7.15, y_i, -0.45), spd_npc)
 	await _jalan_ipit_ke(pos_ipit_nyender, spd_npc)
 	await _putar_ipit_ke(0.0, 0.25)

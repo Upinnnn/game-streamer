@@ -63,7 +63,7 @@ func _siapkan_stik_dan_cahaya_tv():
 	tv_light.light_color = Color(0.32, 0.72, 1.0)
 	tv_light.light_energy = 0.0
 	tv_light.omni_range = 6.5
-	tv_light.visible = true
+	tv_light.visible = false
 	if tv_node != null:
 		tv_light.position = Vector3(0.0, 1.55, 0.55)
 		tv_node.add_child(tv_light)
@@ -193,6 +193,7 @@ func _duduk_main_game():
 	if is_instance_valid(stick_holder):
 		stick_holder.visible = true
 	if is_instance_valid(tv_light):
+		tv_light.visible = true
 		tv_light.light_energy = 1.65
 
 	# Transisi kamera mulus dari sisi kiri-depan mengarah ke dalam kamar (latar 100% tertutup dinding & dekor!)
@@ -228,6 +229,7 @@ func _kembalikan_rudi():
 	if is_instance_valid(stick_holder):
 		stick_holder.visible = false
 	if is_instance_valid(tv_light):
+		tv_light.visible = false
 		tv_light.light_energy = 0.0
 	if player == null:
 		return

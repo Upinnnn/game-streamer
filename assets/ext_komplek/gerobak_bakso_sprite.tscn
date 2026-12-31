@@ -1,0 +1,14 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ext_komplek/sprites/gerobak_bakso_mie.png" id="1_tex"]
+
+[node name="GerobakBaksoSprite" type="Node3D"]
+
+[node name="Sprite3D" type="Sprite3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 1.06, 0.24)
+pixel_size = 0.006092
+billboard = 1
+shaded = true
+double_sided = false
+alpha_cut = 1
+texture = ExtResource("1_tex")

@@ -636,7 +636,7 @@ func _tampil_tentang():
 	right_box.add_child(logo)
 
 	var l = Label.new()
-	l.text = "BECOME A STREAMER  •  v1.2.0\nDikembangkan oleh U-STUDIO INDIE GAMES\n\nSimulasi kehidupan streamer & konten kreator 3D Isometrik.\nDibangun dengan Godot Engine 4.8."
+	l.text = "BECOME A STREAMER  •  v1.4.0\nDikembangkan oleh U-STUDIO INDIE GAMES\n\nSimulasi kehidupan streamer & konten kreator 3D Isometrik.\nDibangun dengan Godot Engine 4.8.\n\nKredit: Aset 3D oleh chalidade\nhttps://github.com/chalidade/character-3d"
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD
 	l.add_theme_font_size_override("font_size", 13)
@@ -673,15 +673,26 @@ func _terapkan_pengaturan():
 	# Terapkan Kualitas Grafik (Resolusi 3D, Anti-Aliasing MSAA, & Bayangan)
 	var vp = get_viewport()
 	if vp != null:
-		if grafik_level == 0:
-			vp.scaling_3d_scale = 0.65
-			vp.msaa_3d = Viewport.MSAA_DISABLED
-		elif grafik_level == 1:
-			vp.scaling_3d_scale = 0.90
-			vp.msaa_3d = Viewport.MSAA_2X
+		if OS.has_feature("android"):
+			if grafik_level == 0:
+				vp.scaling_3d_scale = 0.65
+				vp.msaa_3d = Viewport.MSAA_DISABLED
+			elif grafik_level == 1:
+				vp.scaling_3d_scale = 0.78
+				vp.msaa_3d = Viewport.MSAA_DISABLED
+			else:
+				vp.scaling_3d_scale = 0.88
+				vp.msaa_3d = Viewport.MSAA_2X
 		else:
-			vp.scaling_3d_scale = 1.0
-			vp.msaa_3d = Viewport.MSAA_4X
+			if grafik_level == 0:
+				vp.scaling_3d_scale = 0.72
+				vp.msaa_3d = Viewport.MSAA_DISABLED
+			elif grafik_level == 1:
+				vp.scaling_3d_scale = 0.90
+				vp.msaa_3d = Viewport.MSAA_2X
+			else:
+				vp.scaling_3d_scale = 1.0
+				vp.msaa_3d = Viewport.MSAA_4X
 
 	if root_node != null:
 		var sun = root_node.get_node_or_null("Matahari3D") as DirectionalLight3D
