@@ -60,7 +60,7 @@ jobs:
         run: |
           mkdir -p build
           godot --headless --import --quit || true
-          godot --headless --export-debug "Android" build/become_a_streamer.apk
+          godot --headless --export-release "Android" build/become_a_streamer.apk
           ls -lh build/become_a_streamer.apk
 
       - name: Upload APK Artifact

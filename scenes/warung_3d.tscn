@@ -113,7 +113,7 @@ environment = SubResource("Environment_atnj0")
 [node name="DirectionalLight3D2" type="DirectionalLight3D" parent="." unique_id=1908489826]
 transform = Transform3D(0.81915206, -0.43938503, 0.36868784, 0, 0.64278764, 0.76604444, -0.57357645, -0.62750685, 0.5265408, -0.026061893, 0, 0)
 light_energy = 0.6
-shadow_enabled = true
+shadow_enabled = false
 
 [node name="poster_band" parent="." unique_id=1901802296 instance=ExtResource("8_u4d7l")]
 transform = Transform3D(-3.7839794e-08, 0, 0.6788959, 0, 0.927071, 0, -0.86567354, 0, -2.9675482e-08, -5.8477793, 2.7498922, -4.329073)

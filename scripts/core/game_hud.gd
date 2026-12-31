@@ -168,8 +168,10 @@ func _setup_matahari():
 	# Buat Matahari 3D (DirectionalLight3D) yang bergerak dari terbit sampai terbenam
 	sun_light = DirectionalLight3D.new()
 	sun_light.name = "Matahari3D"
-	sun_light.shadow_enabled = true
+	sun_light.shadow_enabled = false
 	sun_light.shadow_bias = 0.06
+	sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun_light.directional_shadow_max_distance = 35.0
 	add_child(sun_light)
 
 	# Cahaya matahari yang masuk lewat jendela kamar (jendela_tirai)
@@ -187,7 +189,7 @@ func _setup_matahari():
 		sun_beam.spot_range = 8.5
 		sun_beam.spot_angle = 44.0
 		sun_beam.spot_attenuation = 0.85
-		sun_beam.shadow_enabled = true
+		sun_beam.shadow_enabled = false
 		sun_beam.position = Vector3(0.0, 0.15, 0.35)
 		sun_beam.rotation_degrees = Vector3(-34.0, 180.0, 0.0)
 		jendela.add_child(sun_beam)

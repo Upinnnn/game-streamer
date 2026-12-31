@@ -17,7 +17,7 @@ var mode_pause = false
 var vol_master: float = 0.85
 var is_fullscreen: bool = false
 var show_joystick: bool = true
-var grafik_level: int = 1   # 0=Rendah, 1=Sedang, 2=Tinggi
+var grafik_level: int = 0 if OS.has_feature("android") else 1   # 0=Rendah, 1=Sedang, 2=Tinggi
 var target_fps: int = 60    # 30, 60, 120, 0 (Unlimited)
 var tampil_fps: bool = false
 var joy_pos_x: float = -1.0
@@ -660,9 +660,9 @@ func _terapkan_pengaturan():
 		if player_node.has_method("terapkan_layout_joy"):
 			player_node.terapkan_layout_joy(Vector2(joy_pos_x, joy_pos_y), joy_scale)
 
-	# Terapkan Target FPS & VSync
+	# Terapkan Target FPS & VSync (matikan VSync di Android agar FPS tidak dikunci ke 15/20 FPS)
 	Engine.max_fps = target_fps
-	if target_fps == 0 or target_fps >= 120:
+	if OS.has_feature("android") or target_fps == 0 or target_fps >= 120:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	else:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
@@ -674,7 +674,7 @@ func _terapkan_pengaturan():
 	var vp = get_viewport()
 	if vp != null:
 		if grafik_level == 0:
-			vp.scaling_3d_scale = 0.72
+			vp.scaling_3d_scale = 0.65
 			vp.msaa_3d = Viewport.MSAA_DISABLED
 		elif grafik_level == 1:
 			vp.scaling_3d_scale = 0.90
@@ -689,11 +689,11 @@ func _terapkan_pengaturan():
 		var jendela = root_node.get_node_or_null("jendela_tirai")
 		var beam = jendela.get_node_or_null("SorotanMatahari") as SpotLight3D if jendela != null else null
 		if sun != null:
-			sun.shadow_enabled = (grafik_level >= 1)
+			sun.shadow_enabled = false
 		if beam != null:
-			beam.shadow_enabled = (grafik_level >= 2)
+			beam.shadow_enabled = false
 		if lampu != null:
-			lampu.shadow_enabled = (grafik_level >= 2)
+			lampu.shadow_enabled = false
 
 func _simpan_pengaturan():
 	var f = FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
@@ -721,7 +721,8 @@ func _muat_pengaturan():
 				vol_master = float(d.get("vol_master", 0.85))
 				is_fullscreen = bool(d.get("is_fullscreen", false))
 				show_joystick = bool(d.get("show_joystick", true))
-				grafik_level = int(d.get("grafik_level", 1))
+				var default_grafik = 0 if OS.has_feature("android") else 1
+				grafik_level = int(d.get("grafik_level", default_grafik))
 				target_fps = int(d.get("target_fps", 60))
 				tampil_fps = bool(d.get("tampil_fps", false))
 				joy_pos_x = float(d.get("joy_pos_x", -1.0))
