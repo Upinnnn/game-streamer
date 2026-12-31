@@ -20,6 +20,8 @@ var player: CharacterBody3D
 var keset_dalam: Node3D
 var cam_utama: Camera3D
 var cam_luar: Camera3D
+var komplek_luar: Node3D
+var _status_lampu_jalan: int = -1
 
 # Titik Interaksi di Luar Rumah
 var pos_pintu_luar: Vector3
@@ -283,6 +285,7 @@ func _ready():
 	_bangun_dunia_luar()
 	_buat_kamera_luar()
 	_buat_ui()
+	_set_visibilitas_area(false)
 
 func _sfx(path: String):
 	var st = load(path)
@@ -337,6 +340,7 @@ func _bangun_dunia_luar():
 	world.name = "KomplekLuar"
 	world.position = OFFSET_LUAR
 	add_child(world)
+	komplek_luar = world
 
 	# Ambil titik interaksi otomatis dari node di scenes/area_luar.tscn (bisa kamu geser bebas di editor!)
 	var n_pintu = world.get_node_or_null("TitikPintuMasuk") as Node3D
@@ -783,6 +787,7 @@ func _pindah_ke_luar():
 	await tw.finished
 
 	di_luar_rumah = true
+	_set_visibilitas_area(true)
 	var rudi = player.get_node_or_null("rudi") as Node3D
 	var off_y = -rudi.position.y if rudi != null else 0.95
 	player.global_position = pos_pintu_luar + Vector3(0.0, off_y + 0.05, 0.45)
@@ -821,6 +826,7 @@ func _pindah_ke_dalam():
 	await tw.finished
 
 	di_luar_rumah = false
+	_set_visibilitas_area(false)
 	if "pakai_batas_kustom" in player:
 		player.pakai_batas_kustom = false
 	player.global_position = pos_dalam_terakhir
@@ -844,6 +850,7 @@ func masuk_mode_luar_instan(pos_target: Vector3, rot_y: float, pos_dalam_kembali
 	_tutup_toko()
 	pos_dalam_terakhir = pos_dalam_kembali
 	di_luar_rumah = true
+	_set_visibilitas_area(true)
 	player.global_position = pos_target
 	var rudi = player.get_node_or_null("rudi") as Node3D
 	if rudi != null:
@@ -859,11 +866,24 @@ func paksa_tutup():
 	_tutup_toko()
 	if di_luar_rumah and player != null:
 		di_luar_rumah = false
+		_set_visibilitas_area(false)
 		if "pakai_batas_kustom" in player:
 			player.pakai_batas_kustom = false
 		player.global_position = pos_dalam_terakhir
 		if cam_utama != null:
 			cam_utama.current = true
+	else:
+		_set_visibilitas_area(false)
+
+func _set_visibilitas_area(keluar: bool):
+	if komplek_luar != null:
+		komplek_luar.visible = keluar
+		komplek_luar.process_mode = Node.PROCESS_MODE_INHERIT if keluar else Node.PROCESS_MODE_DISABLED
+	if root_node != null:
+		for child in root_node.get_children():
+			if child is Node3D and child != self and child != player and child != cam_utama and child.name != "Matahari3D":
+				child.visible = not keluar
+	_status_lampu_jalan = -1
 
 func _jeda_waktu_menu():
 	if root_node != null and "waktu_jalan" in root_node:
@@ -1915,8 +1935,12 @@ func _process(delta):
 		var jam_f = fmod(root_node.waktu_menit / 60.0, 24.0)
 		var malam = (jam_f >= 17.5 or jam_f < 6.0)
 		var nyala = (malam and di_luar_rumah)
-		for l in lampu_jalan_list:
-			l.light_energy = 3.2 if nyala else 0.0
+		var status_baru = 1 if nyala else 0
+		if status_baru != _status_lampu_jalan:
+			_status_lampu_jalan = status_baru
+			for l in lampu_jalan_list:
+				l.visible = nyala
+				l.light_energy = 3.2 if nyala else 0.0
 
 	# Kamera luar mengikuti Rudi secara mulus sepanjang & selebar jalan perumahan!
 	if di_luar_rumah and cam_luar != null and cam_luar.current:
