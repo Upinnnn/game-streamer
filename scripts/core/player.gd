@@ -27,10 +27,31 @@ var joy_scale_val: float = 1.0
 var edit_toolbar: PanelContainer
 var lbl_edit_scale: Label
 var _on_edit_done_cb: Callable
+var blob_shadow: MeshInstance3D
 
 func _ready():
 	_muat_semua_animasi(anim)
+	_buat_blob_shadow()
 	_buat_joystick_ui()
+
+func _buat_blob_shadow():
+	var tex = load("res://assets/ui/blob_shadow.png") as Texture2D
+	if tex == null:
+		return
+	var mat = StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_texture = tex
+	mat.cull_mode = BaseMaterial3D.CULL_BACK
+	var mesh = PlaneMesh.new()
+	mesh.size = Vector2(1.05, 1.05)
+	blob_shadow = MeshInstance3D.new()
+	blob_shadow.name = "BlobShadow"
+	blob_shadow.mesh = mesh
+	blob_shadow.material_override = mat
+	blob_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	blob_shadow.position = Vector3(0.0, -0.92, 0.0)
+	add_child(blob_shadow)
 
 func _buat_joystick_ui():
 	joy_layer = CanvasLayer.new()
@@ -294,6 +315,8 @@ func _muat_semua_animasi(ap: AnimationPlayer):
 			ap.get_animation(nama_lib + "/mixamo_com").loop_mode = Animation.LOOP_LINEAR
 
 func _physics_process(delta):
+	if blob_shadow != null:
+		blob_shadow.visible = not sedang_tidur
 	if joy_base != null:
 		joy_base.visible = mode_edit_joy or (tampilkan_joystick and (not sedang_tidur))
 	if sedang_tidur or mode_edit_joy:

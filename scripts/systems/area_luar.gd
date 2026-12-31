@@ -359,6 +359,7 @@ func _bangun_dunia_luar():
 	if n_ipit != null:
 		mas_ipit = n_ipit as Node3D
 		pos_ipit_nyender = mas_ipit.position
+		_pasang_blob_shadow(mas_ipit, 0.85)
 		if not mas_ipit.has_method("play_sprite_anim"):
 			var ap = n_ipit.find_child("AnimationPlayer", true, false) as AnimationPlayer
 			if ap == null:
@@ -382,6 +383,7 @@ func _bangun_dunia_luar():
 	if n_joko != null:
 		rt_joko = n_joko as Node3D
 		joko_maks_beli_bakso = randi_range(1, 2)
+		_pasang_blob_shadow(rt_joko, 0.85)
 		if not rt_joko.has_method("play_sprite_anim"):
 			_terapkan_baju_rt_joko(rt_joko)
 			var ap_j = n_joko.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -420,6 +422,26 @@ func _bangun_dunia_luar():
 		if child is Light3D and child.name.begins_with("LampuRumah"):
 			child.light_energy = 0.0
 			lampu_jalan_list.append(child)
+
+func _pasang_blob_shadow(parent_n: Node3D, ukuran: float = 0.85):
+	if parent_n == null or parent_n.get_node_or_null("BlobShadow") != null:
+		return
+	var tex = load("res://assets/ui/blob_shadow.png") as Texture2D
+	if tex == null:
+		return
+	var mat = StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_texture = tex
+	var mesh = PlaneMesh.new()
+	mesh.size = Vector2(ukuran, ukuran)
+	var mi = MeshInstance3D.new()
+	mi.name = "BlobShadow"
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(0.0, 0.02, 0.0)
+	parent_n.add_child(mi)
 
 func _buat_kamera_luar():
 	cam_luar = Camera3D.new()

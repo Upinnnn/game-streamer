@@ -122,8 +122,8 @@ func _terapkan_tekstur_lantai():
 		var mat = StandardMaterial3D.new()
 		mat.albedo_texture = tex
 		mat.albedo_color = Color(1.0, 1.0, 1.0)
-		mat.roughness = 0.42
-		mat.metallic = 0.04
+		mat.roughness = 0.82
+		mat.metallic = 0.0
 		mat.uv1_scale = Vector3(4.0, 4.0, 4.0)
 		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		lantai.material = mat
@@ -161,9 +161,11 @@ func _setup_matahari():
 	lampu_kamar = get_node_or_null("DirectionalLight3D2") as DirectionalLight3D
 	saklar_ref = get_node_or_null("saklar_lampu")
 
-	# Pastikan WorldEnvironment memakai Background Color agar warna langit ikut transisi!
+	# Pastikan WorldEnvironment memakai Background Color & Tonemapping Filmic agar tampilan hangat & halus!
 	if world_env != null and world_env.environment != null:
 		world_env.environment.background_mode = Environment.BG_COLOR
+		world_env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+		world_env.environment.tonemap_exposure = 1.05
 
 	# Buat Matahari 3D (DirectionalLight3D) yang bergerak dari terbit sampai terbenam
 	sun_light = DirectionalLight3D.new()

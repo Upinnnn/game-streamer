@@ -256,7 +256,8 @@ func _buat_ui():
 	_buat_tombol_menu(btn_list, "res://assets/ui/menu/m_settings.png", "Pengaturan", "Grafik, FPS, Volume & Kontrol", Color(0.68, 0.42, 1.0), _tampil_pengaturan)
 	_buat_tombol_menu(btn_list, "res://assets/ui/menu/m_guide.png", "Panduan & Kontrol", "Cara main & jadwal streamer", Color(0.22, 0.86, 0.92), _tampil_panduan)
 	_buat_tombol_menu(btn_list, "res://assets/ui/menu/m_credits.png", "Tentang U-STUDIO", "Profil studio & versi game", Color(1.0, 0.56, 0.28), _tampil_tentang)
-	_buat_tombol_menu(btn_list, "res://assets/ui/menu/m_exit.png", "Keluar Game", "", Color(0.95, 0.28, 0.38), _aksi_keluar)
+	if not OS.has_feature("web"):
+		_buat_tombol_menu(btn_list, "res://assets/ui/menu/m_exit.png", "Keluar Game", "", Color(0.95, 0.28, 0.38), _aksi_keluar)
 
 	# ==========================================================
 	# KOLOM KANAN: Panel Konten (Load Slot / Settings / Panduan)
@@ -653,19 +654,20 @@ func _terapkan_pengaturan():
 	if bus != -1:
 		AudioServer.set_bus_mute(bus, vol_master <= 0.01)
 		AudioServer.set_bus_volume_db(bus, linear_to_db(max(0.01, vol_master)))
-	if not OS.has_feature("android"):
+	if not OS.has_feature("android") and not OS.has_feature("web"):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if is_fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
 	if player_node != null and "tampilkan_joystick" in player_node:
 		player_node.tampilkan_joystick = show_joystick
 		if player_node.has_method("terapkan_layout_joy"):
 			player_node.terapkan_layout_joy(Vector2(joy_pos_x, joy_pos_y), joy_scale)
 
-	# Terapkan Target FPS & VSync (matikan VSync di Android agar FPS tidak dikunci ke 15/20 FPS)
+	# Terapkan Target FPS & VSync (browser mengatur VSync sendiri di Web; matikan VSync di Android)
 	Engine.max_fps = target_fps
-	if OS.has_feature("android") or target_fps == 0 or target_fps >= 120:
-		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	else:
-		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+	if not OS.has_feature("web"):
+		if OS.has_feature("android") or target_fps == 0 or target_fps >= 120:
+			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		else:
+			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
 
 	if fps_layer != null:
 		fps_layer.visible = tampil_fps
@@ -673,7 +675,7 @@ func _terapkan_pengaturan():
 	# Terapkan Kualitas Grafik (Resolusi 3D, Anti-Aliasing MSAA, & Bayangan)
 	var vp = get_viewport()
 	if vp != null:
-		if OS.has_feature("android"):
+		if OS.has_feature("android") or OS.has_feature("web"):
 			if grafik_level == 0:
 				vp.scaling_3d_scale = 0.65
 				vp.msaa_3d = Viewport.MSAA_DISABLED
