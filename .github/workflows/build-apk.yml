@@ -1,9 +1,12 @@
-name: Build Android APK (Godot 4.8)
+name: Build Android APK & Auto-Update Patch (Godot 4.8)
 
 on:
   push:
     branches: [ "main", "master" ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-apk:
@@ -36,12 +39,50 @@ jobs:
           unzip -q /tmp/godot/templates.tpz -d /tmp/godot/tpl
           mv /tmp/godot/tpl/templates/* "$GODOT_TPL_DIR/"
 
-      - name: Generate Debug Keystore & Configure Android SDK
+      - name: Configure Keystore (Permanent Secret or Debug Fallback) & Android SDK
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          keytool -genkey -v -keystore debug.keystore \
-            -storepass android -alias androiddebugkey -keypass android \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=ID"
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ]; then
+            echo "Using PERMANENT release keystore from GitHub Secrets!"
+            echo "$KEYSTORE_B64" | base64 --decode > release.keystore
+            KS_PATH="${GITHUB_WORKSPACE}/release.keystore"
+            KS_USER="$KEY_ALIAS"
+            KS_PASS="${KEY_PASS:-$KEYSTORE_PASS}"
+          else
+            echo "No permanent keystore secret found — falling back to temporary debug.keystore."
+            keytool -genkey -v -keystore debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=ID"
+            KS_PATH="${GITHUB_WORKSPACE}/debug.keystore"
+            KS_USER="androiddebugkey"
+            KS_PASS="android"
+          fi
+
+          # Naikkan version/code otomatis agar Android selalu mengenali APK baru sebagai Update!
+          VER_CODE=$((10 + ${{ github.run_number }}))
+          sed -i "s/^version\/code=.*/version\/code=${VER_CODE}/" export_presets.cfg
+          sed -i "s/^version\/name=.*/version\/name=\"1.4.${{ github.run_number }}\"/" export_presets.cfg
+          if grep -q '^keystore/release=' export_presets.cfg; then
+            sed -i "s|^keystore/release=.*|keystore/release=\"${KS_PATH}\"|" export_presets.cfg
+            sed -i "s|^keystore/release_user=.*|keystore/release_user=\"${KS_USER}\"|" export_presets.cfg
+            sed -i "s|^keystore/release_password=.*|keystore/release_password=\"${KS_PASS}\"|" export_presets.cfg
+          else
+            # Tambahkan opsi release keystore ke preset Android
+            awk -v kp="$KS_PATH" -v ku="$KS_USER" -v kw="$KS_PASS" '
+              /^\[preset\.1\]/ {
+                print "keystore/release=\"" kp "\""
+                print "keystore/release_user=\"" ku "\""
+                print "keystore/release_password=\"" kw "\""
+                print ""
+              }
+              { print }
+            ' export_presets.cfg > export_presets.cfg.tmp && mv export_presets.cfg.tmp export_presets.cfg
+          fi
 
           mkdir -p "$HOME/.config/godot"
           cat <<EOF > "$HOME/.config/godot/editor_settings-4.8.tres"
@@ -50,18 +91,51 @@ jobs:
           [resource]
           export/android/android_sdk_path = "${ANDROID_HOME}"
           export/android/java_sdk_path = "${JAVA_HOME}"
-          export/android/debug_keystore = "${GITHUB_WORKSPACE}/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
+          export/android/debug_keystore = "${KS_PATH}"
+          export/android/debug_keystore_user = "${KS_USER}"
+          export/android/debug_keystore_pass = "${KS_PASS}"
           EOF
           cp "$HOME/.config/godot/editor_settings-4.8.tres" "$HOME/.config/godot/editor_settings-4.tres"
 
-      - name: Import Assets & Export Android APK
+      - name: Stamp Version, Import Assets, Export APK & Patch PCK
         run: |
           mkdir -p build
+          COMMIT_MSG=$(git log -1 --pretty=%s | sed 's/"/\\"/g')
+          cat <<EOF > patch_version.json
+          {
+            "version": ${{ github.run_number }},
+            "notes": "${COMMIT_MSG}"
+          }
+          EOF
+
           godot --headless --import --quit || true
           godot --headless --export-release "Android" build/become_a_streamer.apk
-          ls -lh build/become_a_streamer.apk
+          godot --headless --export-pack "Android" build/patch.pck
+
+          PCK_BYTES=$(stat -c%s build/patch.pck)
+          SIZE_MB=$(awk "BEGIN {printf \"%.2f\", ${PCK_BYTES}/1048576}")
+          cat <<EOF > build/version.json
+          {
+            "version": ${{ github.run_number }},
+            "size_mb": ${SIZE_MB},
+            "notes": "${COMMIT_MSG}",
+            "pck_url": "https://github.com/${{ github.repository }}/releases/download/latest-patch/patch.pck",
+            "apk_url": "https://github.com/${{ github.repository }}/releases/download/latest-patch/become_a_streamer.apk"
+          }
+          EOF
+          ls -lh build/
+
+      - name: Publish Auto-Update Patch & APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view latest-patch >/dev/null 2>&1; then
+            gh release upload latest-patch build/version.json build/patch.pck build/become_a_streamer.apk --clobber
+          else
+            gh release create latest-patch build/version.json build/patch.pck build/become_a_streamer.apk \
+              --title "Auto-Update Patch (Latest)" \
+              --notes "Rolling release otomatis untuk In-App Auto-Updater Become a Streamer."
+          fi
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4

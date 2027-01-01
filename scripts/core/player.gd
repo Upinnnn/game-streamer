@@ -1,6 +1,16 @@
 extends CharacterBody3D
 
 var kecepatan = 2.5
+var kecepatan_lari_pelan = 3.85
+var kecepatan_lari_cepat = 5.35
+var sedang_lari: bool = false
+var tipe_lari_aktif: String = "jalan" # "jalan", "pelan", "cepat"
+var mode_lari_toggle: int = 0 # 0 = Normal, 1 = Lari Pelan (Jog), 2 = Lari Cepat (Sprint)
+var stamina_lari: float = 100.0
+var kelelahan_lari: bool = false
+var btn_lari: Button
+var bar_stamina_lari: ProgressBar
+var fill_stamina_lari: StyleBoxFlat
 var sedang_tidur = false
 var tampilkan_joystick = true
 var pakai_batas_kustom = false
@@ -99,7 +109,74 @@ func _buat_joystick_ui():
 	joy_knob.add_theme_stylebox_override("panel", ks)
 	joy_base.add_child(joy_knob)
 
+	# Tombol Lari (🏃) cycle 3 mode + Bar Stamina Lari (ngisi otomatis saat diam/jalan!)
+	btn_lari = Button.new()
+	btn_lari.text = "🚶"
+	btn_lari.tooltip_text = "Klik: Jalan / Lari Pelan / Lari Cepat (PC: Ctrl = Pelan, Shift = Cepat)"
+	btn_lari.anchor_left = 1.0
+	btn_lari.anchor_right = 1.0
+	btn_lari.anchor_top = 1.0
+	btn_lari.anchor_bottom = 1.0
+	btn_lari.offset_left = -84
+	btn_lari.offset_right = -24
+	btn_lari.offset_top = -176
+	btn_lari.offset_bottom = -116
+	btn_lari.focus_mode = Control.FOCUS_NONE
+	btn_lari.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn_lari.add_theme_font_size_override("font_size", 24)
+	btn_lari.pressed.connect(func():
+		mode_lari_toggle = (mode_lari_toggle + 1) % 3
+		_update_style_btn_lari()
+	)
+	joy_layer.add_child(btn_lari)
+
+	bar_stamina_lari = ProgressBar.new()
+	bar_stamina_lari.anchor_left = 1.0
+	bar_stamina_lari.anchor_right = 1.0
+	bar_stamina_lari.anchor_top = 1.0
+	bar_stamina_lari.anchor_bottom = 1.0
+	bar_stamina_lari.offset_left = -92
+	bar_stamina_lari.offset_right = -16
+	bar_stamina_lari.offset_top = -112
+	bar_stamina_lari.offset_bottom = -102
+	bar_stamina_lari.max_value = 100.0
+	bar_stamina_lari.value = 100.0
+	bar_stamina_lari.show_percentage = false
+	bar_stamina_lari.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg_sl = StyleBoxFlat.new()
+	bg_sl.bg_color = Color(0.08, 0.10, 0.16, 0.85)
+	bg_sl.set_corner_radius_all(5)
+	bar_stamina_lari.add_theme_stylebox_override("background", bg_sl)
+	fill_stamina_lari = StyleBoxFlat.new()
+	fill_stamina_lari.bg_color = Color(0.30, 0.92, 0.56, 1.0)
+	fill_stamina_lari.set_corner_radius_all(5)
+	bar_stamina_lari.add_theme_stylebox_override("fill", fill_stamina_lari)
+	joy_layer.add_child(bar_stamina_lari)
+	_update_style_btn_lari()
+
 	_buat_toolbar_edit_joy()
+
+func _update_style_btn_lari():
+	if btn_lari == null:
+		return
+	btn_lari.text = "🚶" if mode_lari_toggle == 0 else ("🏃" if mode_lari_toggle == 1 else "⚡")
+	var sb = StyleBoxFlat.new()
+	if mode_lari_toggle == 2:
+		sb.bg_color = Color(0.98, 0.45, 0.12, 0.94)
+		sb.border_color = Color(1.0, 0.88, 0.42, 1.0)
+	elif mode_lari_toggle == 1:
+		sb.bg_color = Color(0.18, 0.68, 0.92, 0.90)
+		sb.border_color = Color(0.55, 0.95, 1.0, 1.0)
+	else:
+		sb.bg_color = Color(0.08, 0.11, 0.18, 0.72)
+		sb.border_color = Color(0.35, 0.85, 1.0, 0.65)
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(30)
+	sb.shadow_color = Color(0, 0, 0, 0.40)
+	sb.shadow_size = 8
+	btn_lari.add_theme_stylebox_override("normal", sb)
+	btn_lari.add_theme_stylebox_override("hover", sb)
+	btn_lari.add_theme_stylebox_override("pressed", sb)
 
 func _buat_toolbar_edit_joy():
 	edit_toolbar = PanelContainer.new()
@@ -300,6 +377,8 @@ func _muat_semua_animasi(ap: AnimationPlayer):
 		return
 	var daftar = [
 		["Walking", "res://assets/animations/Walking.fbx", true],
+		["SlowRun", "res://assets/animations/Slow Run.fbx", true],
+		["FastRun", "res://assets/animations/Fast Run.fbx", true],
 		["anim_tidur", "res://assets/animations/anim_tidur.fbx", false],
 		["Typing", "res://assets/animations/Typing.fbx", true],
 		["Texting", "res://assets/animations/Texting.fbx", true],
@@ -319,9 +398,18 @@ func _physics_process(delta):
 		blob_shadow.visible = not sedang_tidur
 	if joy_base != null:
 		joy_base.visible = mode_edit_joy or (tampilkan_joystick and (not sedang_tidur))
+	if btn_lari != null:
+		btn_lari.visible = (not mode_edit_joy) and tampilkan_joystick and (not sedang_tidur)
+	if bar_stamina_lari != null:
+		bar_stamina_lari.visible = (not mode_edit_joy) and tampilkan_joystick and (not sedang_tidur) and (stamina_lari < 99.5 or kelelahan_lari)
 	if sedang_tidur or mode_edit_joy:
 		if joy_active:
 			_reset_joystick()
+		sedang_lari = false
+		tipe_lari_aktif = "jalan"
+		if anim != null:
+			anim.speed_scale = 1.0
+		$rudi.rotation.x = 0.0
 		return
 
 	if not is_on_floor():
@@ -339,17 +427,76 @@ func _physics_process(delta):
 	if arah.length() > 1.0:
 		arah = arah.normalized()
 
-	if arah.length() > 0.08:
+	# Tentukan mode gerak: Analog ikut tombol mode (🚶 Jalan / 🏃 Lari Pelan / ⚡ Lari Cepat); PC bisa tahan Ctrl/Shift!
+	var mau_cepat = Input.is_key_pressed(KEY_SHIFT) or mode_lari_toggle == 2
+	var mau_pelan = Input.is_key_pressed(KEY_CTRL) or mode_lari_toggle == 1
+	var root_p = get_parent()
+	var bergerak = (arah.length() > 0.08)
+
+	# Kalau lapar/haus parah (< 20%), stamina lari isi ulang lebih pelan
+	var mult_regen = 1.0
+	if root_p != null and "lapar" in root_p and "haus" in root_p:
+		if root_p.lapar < 20.0 or root_p.haus < 20.0:
+			mult_regen = 0.55
+
+	if bergerak and not kelelahan_lari and (mau_cepat or mau_pelan):
+		if mau_cepat and stamina_lari > 12.0:
+			tipe_lari_aktif = "cepat"
+			stamina_lari = max(0.0, stamina_lari - 5.5 * delta)
+			if root_p != null and root_p.has_method("tambah_haus"):
+				root_p.tambah_haus(-0.045 * delta)
+		else:
+			tipe_lari_aktif = "pelan"
+			stamina_lari = max(0.0, stamina_lari - 2.4 * delta)
+			if root_p != null and root_p.has_method("tambah_haus"):
+				root_p.tambah_haus(-0.02 * delta)
+		sedang_lari = true
+		if stamina_lari <= 0.0:
+			kelelahan_lari = true
+			sedang_lari = false
+			tipe_lari_aktif = "jalan"
+	else:
+		sedang_lari = false
+		tipe_lari_aktif = "jalan"
+		# Stamina lari otomatis mengisi sendiri saat diam (+22/dtk) atau jalan (+12/dtk)!
+		var laju_isi = (12.0 if bergerak else 22.0) * mult_regen
+		stamina_lari = min(100.0, stamina_lari + laju_isi * delta)
+		if kelelahan_lari and stamina_lari >= 25.0:
+			kelelahan_lari = false
+
+	if bar_stamina_lari != null:
+		bar_stamina_lari.value = stamina_lari
+		if fill_stamina_lari != null:
+			if kelelahan_lari:
+				fill_stamina_lari.bg_color = Color(0.96, 0.28, 0.34, 1.0)
+			elif stamina_lari < 35.0:
+				fill_stamina_lari.bg_color = Color(1.0, 0.72, 0.18, 1.0)
+			else:
+				fill_stamina_lari.bg_color = Color(0.30, 0.92, 0.56, 1.0)
+
+	var spd_aktif = kecepatan
+	if bergerak:
 		var sudut_tujuan = atan2(arah.x, arah.z)
 		$rudi.rotation.y = lerp_angle($rudi.rotation.y, sudut_tujuan, 10.0 * delta)
-		if anim.current_animation != "Walking/mixamo_com":
-			anim.play("Walking/mixamo_com", 0.2)
+		$rudi.rotation.x = lerpf($rudi.rotation.x, 0.0, 10.0 * delta)
+		anim.speed_scale = 1.0
+		var target_anim = "Walking/mixamo_com"
+		if tipe_lari_aktif == "cepat" and anim.has_animation("FastRun/mixamo_com"):
+			target_anim = "FastRun/mixamo_com"
+			spd_aktif = kecepatan_lari_cepat
+		elif tipe_lari_aktif == "pelan" and anim.has_animation("SlowRun/mixamo_com"):
+			target_anim = "SlowRun/mixamo_com"
+			spd_aktif = kecepatan_lari_pelan
+		if anim.current_animation != target_anim:
+			anim.play(target_anim, 0.18)
 	else:
+		$rudi.rotation.x = lerpf($rudi.rotation.x, 0.0, 10.0 * delta)
+		anim.speed_scale = 1.0
 		if anim.current_animation != "IdleV4_2(maya_head)":
 			anim.play("IdleV4_2(maya_head)", 0.2)
 
-	velocity.x = arah.x * kecepatan
-	velocity.z = arah.z * kecepatan
+	velocity.x = arah.x * spd_aktif
+	velocity.z = arah.z * spd_aktif
 	move_and_slide()
 
 	# Dinding tak terlihat otomatis mengikuti tepi Lantai kamar atau Area Luar!

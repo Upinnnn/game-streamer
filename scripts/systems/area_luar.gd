@@ -22,7 +22,9 @@ var cam_utama: Camera3D
 var cam_luar: Camera3D
 var komplek_luar: Node3D
 var _status_lampu_jalan: int = -1
-var _lampu_terdekat_aktif: Light3D = null
+var _mat_glow_lampu: StandardMaterial3D = null
+var _glow_lampu_list: Array[MeshInstance3D] = []
+var _glow_lampu_alpha: float = 0.0
 
 # Titik Interaksi di Luar Rumah
 var pos_pintu_luar: Vector3
@@ -41,7 +43,196 @@ var bar_masak_ipit: ProgressBar
 
 # NPC Pak RT Joko (Patroli komplek, menyapa di jarak 1.5m, interaksi dialog & beri makanan!)
 var rt_joko: Node3D
+var _col_joko: CollisionShape3D = null
 var anim_joko: AnimationPlayer
+
+# 5 Warga Komplek (patroli bergantian maks 2 aktif sekaligus agar FPS tetap ringan!)
+const DATA_WARGA_KOMPLEK = [
+	{
+		"id": "bambang", "nama": "Pak Bambang (Hansip)", "path": "res://assets/characters/warga_bambang_hansip.glb",
+		"z": 1.65, "speed": 1.85,
+		"sapa": [
+			"Siap Mas Rudi! Komplek RT 04 aman terkendali!",
+			"Halo Mas Rudi! Jangan begadang terus ya, jaga kesehatan!",
+			"Lapor Mas Rudi, patroli keliling komplek lancar jaya!"
+		],
+		"balas": [
+			"Siap laksanakan Mas Rudi! Kalau ada apa-apa panggil Pak Bambang saja!",
+			"Mantap Mas Rudi, nanti malam saya ikut nonton live sambil jaga pos ronda!",
+			"Terima kasih Mas Rudi! Semangat terus bikin kontennya!"
+		]
+	},
+	{
+		"id": "dinda", "nama": "Mbak Dinda", "path": "res://assets/characters/warga_dinda.glb",
+		"z": 5.05, "speed": 2.05,
+		"sapa": [
+			"Eh Kak Rudi! Live semalam seru banget lho!",
+			"Hai Kak Rudi! Kapan nih live lagi, aku selalu nonton!",
+			"Halo Kak Rudi, lagi cari angin di luar ya?"
+		],
+		"balas": [
+			"Hehe makasih Kak Rudi! Aku udah subscribe dari awal banget lho!",
+			"Nanti aku ajak teman-teman kampus nonton channel Kak Rudi juga ya!",
+			"Semangat terus Kak Rudi, semoga cepat tembus 100 ribu subscribers!"
+		]
+	},
+	{
+		"id": "nisa", "nama": "Mbak Nisa", "path": "res://assets/characters/warga_nisa.glb",
+		"z": 5.85, "speed": 1.95,
+		"sapa": [
+			"Assalamualaikum Mas Rudi! Lagi santai ya?",
+			"Halo Mas Rudi, mau beli bakso Mas Ipit juga?",
+			"Sore Mas Rudi! Komplek hari ini adem banget ya."
+		],
+		"balas": [
+			"Waalaikumsalam! Sukses terus ya Mas Rudi channel streaming-nya!",
+			"Iya nih, tadi habis belanja sayur sebentar. Semangat terus ya Mas!",
+			"Terima kasih sudah nyapa Mas Rudi, ibu-ibu komplek suka lihat vlog-nya!"
+		]
+	},
+	{
+		"id": "haji_rahman", "nama": "Pak Haji Rahman", "path": "res://assets/characters/warga_haji_rahman.glb",
+		"z": 2.35, "speed": 1.60,
+		"sapa": [
+			"Assalamualaikum Nak Rudi, sehat selalu ya!",
+			"Halo Nak Rudi, semangat berkarya yang bermanfaat ya!",
+			"MasyaAllah, anak muda komplek kita makin sukses aja!"
+		],
+		"balas": [
+			"Alhamdulillah, bapak selalu doakan rezeki Nak Rudi makin berkah!",
+			"Jangan lupa istirahat dan jaga ibadah di sela-sela live ya Nak!",
+			"Warga sini bangga punya anak muda kreatif seperti kamu, Nak Rudi."
+		]
+	}
+]
+var warga_list: Array = []
+var bubble_warga: PanelContainer
+var lbl_bubble_warga: Label
+var _warga_terdekat_idx: int = -1
+var _warga_sapa_hari: Dictionary = {}
+var _interaksi_harian: Dictionary = {} # key "npc_id:aksi" -> hari terakhir (anti-spam)
+var _warga_spawn_timer: float = 2.0
+var warga_mode_ngobrol: bool = false
+var _warga_ngobrol_target: String = "" # "warga_0".."warga_3" atau "ojol"
+var _sedang_dialog_warga: bool = false
+
+# Profil Sifat, Kepribadian & Tingkat Kesulitan Berteman untuk SEMUA 7 NPC!
+const KEPRIBADIAN_NPC = {
+	"mas_ipit": {
+		"nama": "Mas Ipit", "sifat": "Ramah & Humoris", "kesulitan": "Mudah",
+		"warna": Color(0.32, 0.90, 0.52),
+		"mult_sapa": 1.25, "mult_tanya": 1.20, "mult_hadiah": 1.20,
+		"favorit": ["kopi_susu", "nasi_goreng", "energy_rgb"],
+		"tidak_suka": [], "jam_ramah": [],
+		"dingin": []
+	},
+	"dinda": {
+		"nama": "Mbak Dinda", "sifat": "Ekstrovert & Fans Berat", "kesulitan": "Mudah",
+		"warna": Color(0.32, 0.90, 0.52),
+		"mult_sapa": 1.35, "mult_tanya": 1.30, "mult_hadiah": 1.25,
+		"favorit": ["es_teh_ipit", "energy_rgb", "kopi_susu"],
+		"tidak_suka": ["bakso_urat"], "jam_ramah": [15, 22],
+		"dingin": []
+	},
+	"dedi": {
+		"nama": "Bang Dedi (Ojol)", "sifat": "Sibuk & Santai", "kesulitan": "Sedang",
+		"warna": Color(1.0, 0.85, 0.32),
+		"mult_sapa": 0.95, "mult_tanya": 0.75, "mult_hadiah": 1.10,
+		"favorit": ["energy_rgb", "es_teh_ipit", "kopi_susu"],
+		"tidak_suka": ["mie_instan"], "jam_ramah": [11, 20],
+		"dingin": []
+	},
+	"rt_joko": {
+		"nama": "Pak RT Joko", "sifat": "Wibawa & Formal", "kesulitan": "Sedang",
+		"warna": Color(1.0, 0.85, 0.32),
+		"mult_sapa": 0.85, "mult_tanya": 1.00, "mult_hadiah": 0.95,
+		"favorit": ["bakso_urat", "nasi_goreng", "kopi_susu"],
+		"tidak_suka": ["energy_rgb"], "jam_ramah": [7, 17],
+		"dingin": []
+	},
+	"nisa": {
+		"nama": "Mbak Nisa", "sifat": "Pemalu & Hati-hati", "kesulitan": "Sulit",
+		"warna": Color(1.0, 0.56, 0.24),
+		"mult_sapa": 0.65, "mult_tanya": 0.55, "mult_hadiah": 0.80,
+		"favorit": ["mie_ayam_bakso", "es_teh_ipit", "bakso_biasa"],
+		"tidak_suka": ["energy_rgb"], "jam_ramah": [8, 16],
+		"dingin": [
+			"Eh... iya, halo Mas Rudi. Maaf saya agak sungkan, baru kenal soalnya.",
+			"Oh, halo Mas... maaf ya saya lagi agak buru-buru pulang.",
+			"Iya Mas Rudi, baik kok. Permisi dulu ya..."
+		]
+	},
+	"bambang": {
+		"nama": "Pak Bambang (Hansip)", "sifat": "Disiplin & Curigaan", "kesulitan": "Sulit",
+		"warna": Color(1.0, 0.56, 0.24),
+		"mult_sapa": 0.55, "mult_tanya": 0.50, "mult_hadiah": 0.85,
+		"favorit": ["kopi_susu", "nasi_goreng", "bakso_urat"],
+		"tidak_suka": ["es_teh_ipit"], "jam_ramah": [17, 5],
+		"dingin": [
+			"Hmm... Mas Rudi ya? Saya lagi tugas patroli, jangan mengganggu dulu.",
+			"Keamanan komplek urusan serius Mas, tidak sempat ngobrol lama.",
+			"Kalau nggak ada laporan darurat, nanti saja ya Mas. Saya harus keliling."
+		]
+	},
+	"haji_rahman": {
+		"nama": "Pak Haji Rahman", "sifat": "Bijak & Selektif", "kesulitan": "Sangat Sulit",
+		"warna": Color(0.98, 0.34, 0.38),
+		"mult_sapa": 0.45, "mult_tanya": 0.65, "mult_hadiah": 0.65,
+		"favorit": ["bakso_biasa", "nasi_goreng", "es_teh_ipit"],
+		"tidak_suka": ["energy_rgb"], "jam_ramah": [6, 16],
+		"dingin": [
+			"Waalaikumsalam, Nak. Bapak belum terlalu kenal dekat, jaga sikap ya di komplek.",
+			"Anak muda zaman sekarang sering lupa waktu. Buktikan dulu keseriusanmu, Nak.",
+			"Terima kasih sudah menyapa, tapi bapak masih mengamati kesopananmu dulu ya."
+		]
+	}
+}
+
+# Bang Dedi (Ojol naik Motor Ojek Paket + sesekali ambil orderan di Gerobak Bakso Mas Ipit!)
+var ojol_root: Node3D
+var ojol_anim: AnimationPlayer
+var ojol_roda_depan: Node3D
+var ojol_roda_belakang: Node3D
+var _ojol_prev_pos: Vector3 = Vector3.ZERO
+var _col_ojol: CollisionShape3D = null
+var ojol_state: String = "hilang" # "hilang", "lewat", "ambil_bakso"
+var ojol_arah: int = 1
+var ojol_speed_cur: float = 5.0
+var ojol_klakson_cd: float = 0.0
+var ojol_timer: float = 6.0
+var ojol_ambil_bakso: bool = false
+var ojol_teks: String = ""
+var ojol_teks_timer: float = 0.0
+var bubble_ojol: PanelContainer
+var lbl_bubble_ojol: Label
+const DIALOG_TANYA_WARGA = {
+	"bambang": [
+		["Pak Bambang, komplek aman kan malam ini?", "Aman terkendali Mas Rudi! Saya keliling tiap jam biar warga tenang!"],
+		["Pak Bambang suka nonton live streaming nggak?", "Suka dong Mas! Sambil jaga pos ronda, channel Mas Rudi bikin melek!"]
+	],
+	"dinda": [
+		["Mbak Dinda paling suka konten live aku yang mana?", "Yang main game horor Kak Rudi! Seru banget pas Kak Rudi kaget haha!"],
+		["Mbak Dinda kuliah jurusan apa nih?", "Desain Komunikasi Visual Kak! Kapan-kapan aku bantu bikin thumbnail ya!"]
+	],
+	"nisa": [
+		["Mbak Nisa, di komplek ini paling enak jajan apa ya?", "Bakso urat Mas Ipit dong Mas Rudi, kuahnya gurih banget bikin nagih!"],
+		["Ibu-ibu komplek sering nonton vlog aku nggak Mbak?", "Sering banget Mas! Kemarin aja di grup WA komplek pada muji vlog Mas Rudi!"]
+	],
+	"haji_rahman": [
+		["Pak Haji, minta tips sukses dong buat anak muda!", "Kuncinya jujur, konsisten, dan jangan lupa berdoa sebelum mulai live ya Nak Rudi!"],
+		["Pak Haji sehat terus ya, rajin jalan pagi sore!", "Alhamdulillah Nak Rudi, jalan kaki keliling komplek bikin badan tetap bugar!"]
+	],
+	"dedi": [
+		["Bang Dedi, hari ini orderan GoMakan rame nggak?", "Alhamdulillah gacor Mas Rudi! Paling banyak orderan dari bakso Mas Ipit nih!"],
+		["Bang Dedi hati-hati di jalan ya, sering ngebut nggak?", "Santai Mas Rudi, keselamatan nomor satu! Kalau ada orang di depan pasti saya rem!"]
+	]
+}
+const ORDERAN_OJOL = [
+	["Bu Sari (Blok B)", "2 Bakso Urat + 1 Es Teh"],
+	["Mas Andre (Blok C)", "1 Mie Ayam Bakso Komplit"],
+	["Mbak Rina (Blok A)", "2 Bakso Biasa + Sambal Banyak"],
+	["Pak Slamet (Blok D)", "1 Bakso Urat Jumbo + 1 Es Teh"]
+]
 var joko_anim_idle: String = ""
 var joko_anim_aktif: String = ""
 var joko_patrol_arah: int = 1 # 1 = ke kanan (+X), -1 = ke kiri (-X)
@@ -383,6 +574,7 @@ func _bangun_dunia_luar():
 		pos_ipit_nyender = mas_ipit.position
 		_optimasi_mesh_karakter(mas_ipit)
 		_pasang_blob_shadow(mas_ipit, 0.85)
+		_pasang_kolisi_npc(mas_ipit, 0.25, 1.5)
 		if not mas_ipit.has_method("play_sprite_anim"):
 			var ap = n_ipit.find_child("AnimationPlayer", true, false) as AnimationPlayer
 			if ap == null:
@@ -408,6 +600,7 @@ func _bangun_dunia_luar():
 		joko_maks_beli_bakso = randi_range(1, 2)
 		_optimasi_mesh_karakter(rt_joko)
 		_pasang_blob_shadow(rt_joko, 0.85)
+		_col_joko = _pasang_kolisi_npc(rt_joko, 0.25, 1.5)
 		if not rt_joko.has_method("play_sprite_anim"):
 			_terapkan_baju_rt_joko(rt_joko)
 			var ap_j = n_joko.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -437,18 +630,51 @@ func _bangun_dunia_luar():
 						if a_w != null:
 							a_w.loop_mode = Animation.LOOP_LINEAR
 		_main_anim_joko("walk")
+	_siapkan_warga_komplek(world)
+	_siapkan_ojol_dedi(world)
 	mobil_lewat = world.get_node_or_null("MobilPutih") as Node3D
 
-	# Cari semua lampu rumah (LampuRumah*) di scenes/area_luar.tscn biar otomatis menyala hangat saat malam!
+	# Matikan 6 OmniLight3D berat (0 lampu dinamis malam!) & ganti dengan 6 glow cahaya hangat statis di jalan (additive unshaded)
 	lampu_jalan_list.clear()
 	bohlam_jalan_list.clear()
+	_glow_lampu_list.clear()
+	var grad := Gradient.new()
+	grad.colors = PackedColorArray([Color(1.0, 0.90, 0.62, 1.0), Color(1.0, 0.78, 0.40, 0.42), Color(1.0, 0.68, 0.25, 0.0)])
+	grad.offsets = PackedFloat32Array([0.0, 0.48, 1.0])
+	var gtex := GradientTexture2D.new()
+	gtex.gradient = grad
+	gtex.fill = GradientTexture2D.FILL_RADIAL
+	gtex.fill_from = Vector2(0.5, 0.5)
+	gtex.fill_to = Vector2(1.0, 0.5)
+	gtex.width = 128
+	gtex.height = 128
+	_mat_glow_lampu = StandardMaterial3D.new()
+	_mat_glow_lampu.albedo_texture = gtex
+	_mat_glow_lampu.albedo_color = Color(1.0, 0.80, 0.42, 0.0)
+	_mat_glow_lampu.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_mat_glow_lampu.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mat_glow_lampu.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_mat_glow_lampu.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	_mat_glow_lampu.cull_mode = BaseMaterial3D.CULL_DISABLED
+
 	for child in world.get_children():
 		if child is Light3D and child.name.begins_with("LampuRumah"):
 			child.light_energy = 0.0
 			child.visible = false
-			if child is OmniLight3D:
-				child.omni_range = 10.5
 			lampu_jalan_list.append(child)
+			var is_bakso = (child.name == "LampuRumahBakso")
+			var pm := PlaneMesh.new()
+			pm.size = Vector2(8.5, 8.5) if is_bakso else Vector2(11.5, 10.5)
+			var mi := MeshInstance3D.new()
+			mi.name = "Glow" + child.name
+			mi.mesh = pm
+			mi.material_override = _mat_glow_lampu
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var gz = (child.position.z + 2.2) if child.position.z < 4.0 else (child.position.z - 2.4)
+			mi.position = Vector3(child.position.x, 0.132, clamp(gz, 0.0, 8.0))
+			mi.visible = false
+			world.add_child(mi)
+			_glow_lampu_list.append(mi)
 
 func _optimasi_mesh_karakter(karakter: Node3D):
 	# Hapus mesh tak terlihat/mikro (gigi 7k tris, lidah, bulu mata, haircap, jam, alat mungil) agar hemat draw call & skinning!
@@ -465,6 +691,12 @@ func _optimasi_mesh_karakter(karakter: Node3D):
 			m.queue_free()
 		else:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if m.mesh != null:
+				for si in range(m.mesh.get_surface_count()):
+					var mat = m.get_active_material(si)
+					if mat is StandardMaterial3D:
+						mat.normal_enabled = false
+						mat.roughness = max(mat.roughness, 0.72)
 
 func _pasang_blob_shadow(parent_n: Node3D, ukuran: float = 0.85):
 	if parent_n == null or parent_n.get_node_or_null("BlobShadow") != null:
@@ -485,6 +717,804 @@ func _pasang_blob_shadow(parent_n: Node3D, ukuran: float = 0.85):
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = Vector3(0.0, 0.02, 0.0)
 	parent_n.add_child(mi)
+
+func _pasang_kolisi_npc(parent_n: Node3D, radius: float = 0.25, tinggi: float = 1.5) -> CollisionShape3D:
+	if parent_n == null:
+		return null
+	var body = parent_n.get_node_or_null("NpcBody") as AnimatableBody3D
+	if body != null:
+		return body.get_node_or_null("NpcCol") as CollisionShape3D
+	body = AnimatableBody3D.new()
+	body.name = "NpcBody"
+	body.sync_to_physics = false
+	var col = CollisionShape3D.new()
+	col.name = "NpcCol"
+	var shp = CylinderShape3D.new()
+	shp.radius = radius
+	shp.height = tinggi
+	col.shape = shp
+	col.position = Vector3(0.0, tinggi * 0.5, 0.0)
+	body.add_child(col)
+	parent_n.add_child(body)
+	return col
+
+func _siapkan_warga_komplek(_world: Node3D):
+	warga_list.clear()
+	for cfg in DATA_WARGA_KOMPLEK:
+		warga_list.append({
+			"cfg": cfg,
+			"node": null,
+			"anim": null,
+			"col": null,
+			"aktif": false,
+			"arah": 1,
+			"pause_timer": 0.0,
+			"cooldown": randf_range(3.0, 14.0),
+			"dekat": false,
+			"minggir_ojol": false,
+			"teks": ""
+		})
+	_warga_spawn_timer = 1.8
+
+func _pastikan_node_warga(w: Dictionary) -> Node3D:
+	if w["node"] != null and is_instance_valid(w["node"]):
+		return w["node"]
+	if komplek_luar == null:
+		return null
+	var cfg: Dictionary = w["cfg"]
+	var sc = load(str(cfg["path"]))
+	if sc == null:
+		return null
+	var n = sc.instantiate() as Node3D
+	if n == null:
+		return null
+	n.name = "Warga_" + str(cfg["id"])
+	n.scale = Vector3(1.42, 1.42, 1.42)
+	n.visible = false
+	komplek_luar.add_child(n)
+	_optimasi_mesh_karakter(n)
+	_pasang_blob_shadow(n, 0.85)
+	var col = _pasang_kolisi_npc(n, 0.25, 1.5)
+	if col != null:
+		col.disabled = true
+	var ap = n.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap != null:
+		for anm in ["Idle", "Walk", "Wave"]:
+			if ap.has_animation(anm):
+				ap.get_animation(anm).loop_mode = Animation.LOOP_LINEAR
+	w["node"] = n
+	w["anim"] = ap
+	w["col"] = col
+	return n
+
+func _akhiri_ngobrol_warga():
+	warga_mode_ngobrol = false
+	_warga_ngobrol_target = ""
+	_sedang_dialog_warga = false
+	if bubble_rudi != null and not joko_mode_ngobrol and not ipit_mode_ngobrol:
+		bubble_rudi.visible = false
+
+func _buka_ngobrol_warga(target_key: String):
+	if menu_toko_terbuka or _sedang_dialog_warga:
+		return
+	ipit_mode_ngobrol = false
+	joko_mode_ngobrol = false
+	joko_berhenti = false
+	warga_mode_ngobrol = true
+	_warga_ngobrol_target = target_key
+	if target_key.begins_with("warga_"):
+		var idx = int(target_key.substr(6))
+		if idx >= 0 and idx < warga_list.size():
+			var w: Dictionary = warga_list[idx]
+			w["pause_timer"] = 99.0
+			var ap = w["anim"] as AnimationPlayer
+			if ap != null and ap.has_animation("Idle"):
+				ap.play("Idle", 0.2)
+	_tampil_pilihan_warga()
+
+func _info_target_warga() -> Dictionary:
+	if _warga_ngobrol_target == "ojol":
+		return {"id": "dedi", "nama": "🛵 Bang Dedi (Ojol)", "nama_pendek": "Bang Dedi", "node": ojol_root}
+	elif _warga_ngobrol_target.begins_with("warga_"):
+		var idx = int(_warga_ngobrol_target.substr(6))
+		if idx >= 0 and idx < warga_list.size():
+			var cfg: Dictionary = warga_list[idx]["cfg"]
+			return {"id": str(cfg["id"]), "nama": "🧑 " + str(cfg["nama"]), "nama_pendek": str(cfg["nama"]), "node": warga_list[idx]["node"], "idx": idx, "cfg": cfg}
+	return {}
+
+func _set_teks_target_warga(teks: String, durasi: float = 4.0):
+	if _warga_ngobrol_target == "ojol":
+		ojol_teks = "Bang Dedi (Ojol): \"" + teks + "\""
+		ojol_teks_timer = durasi
+	elif _warga_ngobrol_target.begins_with("warga_"):
+		var idx = int(_warga_ngobrol_target.substr(6))
+		if idx >= 0 and idx < warga_list.size():
+			var cfg: Dictionary = warga_list[idx]["cfg"]
+			warga_list[idx]["teks"] = str(cfg["nama"]) + ": \"" + teks + "\""
+			warga_list[idx]["pause_timer"] = max(durasi, 4.0)
+
+func _jalankan_dialog_rudi_warga(ucapan_rudi: String, balasan_npc: String, bonus_subs: int = 0):
+	if _sedang_dialog_warga:
+		return
+	_sedang_dialog_warga = true
+	if box_pilihan_rudi != null:
+		box_pilihan_rudi.visible = false
+	if lbl_bubble_rudi != null and bubble_rudi != null:
+		lbl_bubble_rudi.text = "🧑 Rudi: \"" + ucapan_rudi + "\""
+		lbl_bubble_rudi.visible = true
+		bubble_rudi.visible = true
+	_sfx("res://assets/audio/sfx_notif.wav")
+	await get_tree().create_timer(1.5).timeout
+	if not is_inside_tree() or not warga_mode_ngobrol:
+		_sedang_dialog_warga = false
+		return
+	_set_teks_target_warga(balasan_npc, 4.5)
+	if _warga_ngobrol_target.begins_with("warga_"):
+		var idx = int(_warga_ngobrol_target.substr(6))
+		if idx >= 0 and idx < warga_list.size():
+			var ap = warga_list[idx]["anim"] as AnimationPlayer
+			if ap != null and ap.has_animation("Wave"):
+				ap.play("Wave", 0.2)
+	if bonus_subs > 0 and root_node != null and root_node.has_method("tambah_subs"):
+		root_node.tambah_subs(bonus_subs)
+	await get_tree().create_timer(2.4).timeout
+	_sedang_dialog_warga = false
+	if is_inside_tree() and warga_mode_ngobrol:
+		_tampil_pilihan_warga()
+
+func _tampil_pilihan_warga():
+	if bubble_rudi == null or box_pilihan_rudi == null:
+		return
+	var info = _info_target_warga()
+	if info.is_empty():
+		_akhiri_ngobrol_warga()
+		return
+	var wid: String = info["id"]
+	var nm_penuh: String = info["nama"]
+	var nm_pendek: String = info["nama_pendek"]
+
+	lbl_bubble_rudi.visible = false
+	box_pilihan_rudi.visible = true
+	for c in box_pilihan_rudi.get_children():
+		c.queue_free()
+
+	_tambah_header_keakraban_rudi(nm_penuh, wid)
+	_tambah_tombol_rudi("👋 Menyapa", Color(0.28, 0.72, 0.98), func():
+		if _sedang_dialog_warga:
+			return
+		var res = _hitung_poin_keakraban(wid, "sapa")
+		_naikkan_keakraban_npc(wid, int(res["poin"]))
+		var lv_now = root_node.get_level_keakraban(wid) if (root_node != null and root_node.has_method("get_level_keakraban")) else 1
+		var prof: Dictionary = KEPRIBADIAN_NPC.get(wid, {})
+		var dingin_arr: Array = prof.get("dingin", [])
+		var balas := "Halo Mas Rudi! Semangat terus ya bikin kontennya!"
+		if lv_now == 1 and dingin_arr.size() > 0:
+			balas = str(dingin_arr[randi() % dingin_arr.size()])
+		elif info.has("cfg"):
+			var arr: Array = info["cfg"]["balas"]
+			balas = str(arr[randi() % arr.size()])
+		else:
+			var arr_o = [
+				"Siap Mas Rudi! Kalau laper tinggal order GoMakan, langsung gas!",
+				"Halo Mas Rudi! Semangat terus live streaming-nya ya!",
+				"Mantap Mas Rudi! Jangan lupa kasih bintang 5 kalau saya yang nganter hehe!"
+			]
+			balas = str(arr_o[randi() % arr_o.size()])
+		var hari_skrg = root_node.hari if (root_node != null and "hari" in root_node) else 1
+		var sub_b := 0
+		if int(_warga_sapa_hari.get(wid, -1)) != hari_skrg:
+			_warga_sapa_hari[wid] = hari_skrg
+			sub_b = 1 if lv_now == 1 else (2 if lv_now == 2 else 3)
+			var tag_jam = " (Jam Ramah!)" if res["bonus_jam"] else ""
+			_tampil_toast("🤝 " + nm_pendek + " (+" + str(res["poin"]) + " Akrab" + tag_jam + ", +" + str(sub_b) + " Subs)", 2.6)
+		_jalankan_dialog_rudi_warga("Halo " + nm_pendek + "! Apa kabar hari ini?", balas, sub_b)
+	)
+	_tambah_tombol_rudi("❓ Bertanya", Color(0.58, 0.48, 0.96), func():
+		if _sedang_dialog_warga:
+			return
+		var res = _hitung_poin_keakraban(wid, "tanya")
+		_naikkan_keakraban_npc(wid, int(res["poin"]))
+		var lv_now = root_node.get_level_keakraban(wid) if (root_node != null and root_node.has_method("get_level_keakraban")) else 1
+		var prof: Dictionary = KEPRIBADIAN_NPC.get(wid, {})
+		var dingin_arr: Array = prof.get("dingin", [])
+		var qa_list: Array = DIALOG_TANYA_WARGA.get(wid, [["Gimana suasana komplek hari ini?", "Komplek kita selalu ramai dan nyaman Mas Rudi!"]])
+		var qa: Array = qa_list[randi() % qa_list.size()]
+		var jawab = str(qa[1])
+		if lv_now == 1 and dingin_arr.size() > 0 and randf() < 0.45:
+			jawab = str(dingin_arr[randi() % dingin_arr.size()])
+		_jalankan_dialog_rudi_warga(str(qa[0]), jawab, 0)
+	)
+	_tambah_tombol_rudi("🎁 Beri Makanan", Color(0.28, 0.86, 0.56), func():
+		if _sedang_dialog_warga:
+			return
+		_tampil_pilihan_kasih_warga()
+	)
+	_tambah_tombol_rudi("✕ Pamit", Color(0.45, 0.48, 0.58), func():
+		if _warga_ngobrol_target.begins_with("warga_"):
+			var idx = int(_warga_ngobrol_target.substr(6))
+			if idx >= 0 and idx < warga_list.size():
+				warga_list[idx]["pause_timer"] = 0.2
+		_akhiri_ngobrol_warga()
+	)
+	bubble_rudi.visible = true
+
+func _tampil_pilihan_kasih_warga():
+	if bubble_rudi == null or box_pilihan_rudi == null:
+		return
+	var info = _info_target_warga()
+	if info.is_empty():
+		_akhiri_ngobrol_warga()
+		return
+	var wid: String = info["id"]
+	var nm_pendek: String = info["nama_pendek"]
+
+	lbl_bubble_rudi.visible = false
+	box_pilihan_rudi.visible = true
+	for c in box_pilihan_rudi.get_children():
+		c.queue_free()
+
+	var tas = root_node.get_node_or_null("TasRudi") if root_node != null else null
+	var ada_makanan = false
+	if tas != null and "isi_tas" in tas and "KATALOG_ITEM" in tas:
+		for id_it in tas.isi_tas.keys():
+			var qty = int(tas.isi_tas[id_it])
+			if qty <= 0 or not tas.KATALOG_ITEM.has(id_it):
+				continue
+			var it_info = tas.KATALOG_ITEM[id_it]
+			if it_info["jenis"] != "stamina":
+				continue
+			ada_makanan = true
+			var nm_it: String = it_info["nama"]
+			var ik_it: String = it_info["ikon"]
+			var item_id_cap: String = id_it
+			_tambah_tombol_rudi(ik_it + " " + nm_it + " (x" + str(qty) + ")", it_info["warna"], func():
+				if _sedang_dialog_warga or int(tas.isi_tas.get(item_id_cap, 0)) <= 0:
+					return
+				tas.isi_tas[item_id_cap] = int(tas.isi_tas[item_id_cap]) - 1
+				if tas.has_method("_update_badge"):
+					tas._update_badge()
+				var res = _hitung_poin_keakraban(wid, "hadiah", item_id_cap)
+				var pts: int = int(res["poin"])
+				_naikkan_keakraban_npc(wid, pts)
+				if res["status"] == "favorit":
+					_tampil_toast("💖 FAVORIT " + nm_pendek + "! (+" + str(pts) + " Akrab, +4 Subs)", 3.2)
+					_jalankan_dialog_rudi_warga(
+						nm_pendek + ", ini ada " + nm_it + " spesial buat kamu!",
+						"WAH! " + nm_it + " ini favorit saya banget Mas Rudi! Makasih banyak ya, saya langsung bantu promo channel Mas Rudi! (+4 Subs!)",
+						4
+					)
+				elif res["status"] == "tidak_suka":
+					_tampil_toast("😅 " + nm_pendek + " kurang suka " + nm_it + " (" + str(pts) + " Akrab)", 3.0)
+					_jalankan_dialog_rudi_warga(
+						nm_pendek + ", ini ada " + nm_it + " buat kamu!",
+						"Aduh maaf Mas Rudi, sebenarnya saya kurang cocok sama " + nm_it + "... tapi makasih ya niat baiknya.",
+						0
+					)
+				else:
+					_tampil_toast("🎁 " + nm_pendek + " senang! (+" + str(pts) + " Akrab, +2 Subs)", 2.8)
+					_jalankan_dialog_rudi_warga(
+						nm_pendek + ", ini ada " + nm_it + " buat kamu!",
+						"Wah makasih banyak Mas Rudi dikasih " + nm_it + "! Baik banget, semoga channel-nya makin rame ya! (+2 Subs!)",
+						2
+					)
+			)
+	if not ada_makanan:
+		var l_kosong = Label.new()
+		l_kosong.text = "Tas kosong! Beli makanan dulu di Mas Ipit / GoMakan."
+		l_kosong.autowrap_mode = TextServer.AUTOWRAP_WORD
+		l_kosong.custom_minimum_size = Vector2(210, 0)
+		l_kosong.add_theme_font_size_override("font_size", 11)
+		l_kosong.add_theme_color_override("font_color", Color(0.85, 0.78, 0.65))
+		box_pilihan_rudi.add_child(l_kosong)
+	_tambah_tombol_rudi("← Kembali", Color(0.45, 0.48, 0.58), func():
+		_tampil_pilihan_warga()
+	)
+	bubble_rudi.visible = true
+
+func _sapa_warga(idx: int):
+	_buka_ngobrol_warga("warga_" + str(idx))
+
+func _update_warga_komplek(delta: float):
+	_warga_terdekat_idx = -1
+	if warga_list.is_empty():
+		return
+	if not di_luar_rumah or sedang_transisi or komplek_luar == null:
+		if bubble_warga != null:
+			bubble_warga.visible = false
+		for w in warga_list:
+			if w["node"] != null and is_instance_valid(w["node"]):
+				w["node"].visible = false
+			if w["col"] != null and is_instance_valid(w["col"]):
+				w["col"].disabled = true
+			if w["anim"] != null and is_instance_valid(w["anim"]) and w["anim"].is_playing():
+				w["anim"].pause()
+		return
+
+	# Hitung berapa warga yang sedang aktif (maksimal 2 sekaligus agar komplek ramai & tetap lancar!)
+	var aktif_cnt := 0
+	for w in warga_list:
+		if w["aktif"]:
+			aktif_cnt += 1
+
+	_warga_spawn_timer -= delta
+	if aktif_cnt < 2 and _warga_spawn_timer <= 0.0:
+		var jam_now := 12.0
+		if root_node != null and "waktu_menit" in root_node:
+			jam_now = fmod(root_node.waktu_menit / 60.0, 24.0)
+		var kandidat: Array = []
+		for i in range(warga_list.size()):
+			if warga_list[i]["aktif"]:
+				continue
+			# Pak Bambang (Hansip) hanya patroli sore ke malam (16:30 - 05:30)!
+			if str(warga_list[i]["cfg"]["id"]) == "bambang" and not (jam_now >= 16.5 or jam_now < 5.5):
+				continue
+			kandidat.append(i)
+		if kandidat.size() > 0:
+			var pick = kandidat[randi() % kandidat.size()]
+			var w: Dictionary = warga_list[pick]
+			var n = _pastikan_node_warga(w)
+			if n != null:
+				var cfg: Dictionary = w["cfg"]
+				w["arah"] = 1 if (randi() % 2 == 0) else -1
+				n.position = Vector3(-17.5 if w["arah"] > 0 else 17.5, 0.12, float(cfg["z"]))
+				n.rotation.y = PI * 0.5 if w["arah"] > 0 else -PI * 0.5
+				n.visible = true
+				if w["col"] != null:
+					w["col"].disabled = false
+				if w["anim"] != null and w["anim"].has_animation("Walk"):
+					w["anim"].play("Walk", 0.2)
+				w["aktif"] = true
+				w["pause_timer"] = 0.0
+				w["dekat"] = false
+				w["teks"] = ""
+				_warga_spawn_timer = randf_range(9.0, 18.0)
+
+	var p2 = Vector2(player.global_position.x, player.global_position.z)
+	var best_idx := -1
+	var best_dist := 2.45
+	var show_bubble_idx := -1
+	var show_bubble_dist := 3.0
+
+	for i in range(warga_list.size()):
+		var w: Dictionary = warga_list[i]
+		if not w["aktif"] or w["node"] == null or not is_instance_valid(w["node"]):
+			continue
+		var n = w["node"] as Node3D
+		var cfg: Dictionary = w["cfg"]
+		var ap = w["anim"] as AnimationPlayer
+		n.visible = true
+		if w["col"] != null and w["col"].disabled:
+			w["col"].disabled = false
+
+		var w2 = Vector2(n.global_position.x, n.global_position.z)
+		var dist = p2.distance_to(w2)
+		var sedang_ngobrol_ini = (warga_mode_ngobrol and _warga_ngobrol_target == "warga_" + str(i))
+
+		if sedang_ngobrol_ini:
+			# Tetap diam menghadap Rudi selama menu interaksi belum ditutup!
+			w["pause_timer"] = max(float(w["pause_timer"]), 0.5)
+			var dir = player.global_position - n.global_position
+			n.rotation.y = lerp_angle(n.rotation.y, atan2(dir.x, dir.z), 8.0 * delta)
+			if ap != null and ap.has_animation("Idle") and ap.current_animation != "Wave" and ap.current_animation != "Idle":
+				ap.play("Idle", 0.2)
+		elif w["pause_timer"] > 0.0:
+			w["pause_timer"] -= delta
+			if not w.get("minggir_ojol", false):
+				var dir = player.global_position - n.global_position
+				n.rotation.y = lerp_angle(n.rotation.y, atan2(dir.x, dir.z), 7.0 * delta)
+			if w["pause_timer"] <= 0.0:
+				n.rotation.y = PI * 0.5 if w["arah"] > 0 else -PI * 0.5
+				if ap != null and ap.has_animation("Walk"):
+					ap.play("Walk", 0.2)
+		else:
+			n.position.x += float(w["arah"]) * float(cfg["speed"]) * delta
+			n.rotation.y = PI * 0.5 if w["arah"] > 0 else -PI * 0.5
+			if ap != null and ap.has_animation("Walk") and (ap.current_animation != "Walk" or not ap.is_playing()):
+				ap.play("Walk", 0.2)
+			if (w["arah"] > 0 and n.position.x > 18.0) or (w["arah"] < 0 and n.position.x < -18.0):
+				w["aktif"] = false
+				n.visible = false
+				if w["col"] != null:
+					w["col"].disabled = true
+				if ap != null and ap.is_playing():
+					ap.pause()
+				continue
+
+		if sedang_ngobrol_ini:
+			show_bubble_idx = i
+			show_bubble_dist = -1.0
+		elif dist <= 2.75:
+			if not w["dekat"]:
+				w["dekat"] = true
+				if w["pause_timer"] <= 0.0:
+					var sapa_arr: Array = cfg["sapa"]
+					w["teks"] = str(cfg["nama"]) + ": \"" + str(sapa_arr[randi() % sapa_arr.size()]) + "\""
+			if dist < show_bubble_dist:
+				show_bubble_dist = dist
+				show_bubble_idx = i
+		else:
+			w["dekat"] = false
+			if (w["pause_timer"] > 0.0 or w.get("minggir_ojol", false)) and dist < 8.5 and show_bubble_idx == -1:
+				show_bubble_idx = i
+
+		if dist < best_dist:
+			best_dist = dist
+			best_idx = i
+
+	_warga_terdekat_idx = best_idx
+
+	if bubble_warga != null:
+		if show_bubble_idx != -1 and cam_luar != null and cam_luar.current:
+			var ws: Dictionary = warga_list[show_bubble_idx]
+			var ns = ws["node"] as Node3D
+			var kepala = ns.global_position + Vector3(0.0, 2.75, 0.0)
+			if not cam_luar.is_position_behind(kepala) and str(ws["teks"]) != "":
+				lbl_bubble_warga.text = str(ws["teks"])
+				bubble_warga.visible = true
+				var scr = cam_luar.unproject_position(kepala)
+				var vp_sz = get_viewport().get_visible_rect().size
+				bubble_warga.reset_size()
+				var sz = bubble_warga.size
+				bubble_warga.position = Vector2(
+					clamp(scr.x - sz.x * 0.5, 10.0, max(10.0, vp_sz.x - sz.x - 10.0)),
+					clamp(scr.y - sz.y - 10.0, 48.0, max(48.0, vp_sz.y - sz.y - 10.0))
+				)
+			else:
+				bubble_warga.visible = false
+		else:
+			bubble_warga.visible = false
+
+func _siapkan_ojol_dedi(_world: Node3D):
+	ojol_root = null
+	ojol_anim = null
+	_col_ojol = null
+	ojol_state = "hilang"
+	ojol_timer = randf_range(18.0, 30.0)
+	ojol_teks = ""
+	ojol_teks_timer = 0.0
+
+func _pastikan_node_ojol() -> Node3D:
+	if ojol_root != null and is_instance_valid(ojol_root):
+		return ojol_root
+	if komplek_luar == null:
+		return null
+	var sc_motor = load("res://assets/ext_komplek/motor_ojek_paket.glb")
+	var sc_dedi = load("res://assets/characters/warga_dedi_ojol.glb")
+	if sc_motor == null or sc_dedi == null:
+		return null
+	ojol_root = Node3D.new()
+	ojol_root.name = "OjolDediMotor"
+	ojol_root.scale = Vector3(1.42, 1.42, 1.42)
+	ojol_root.visible = false
+	komplek_luar.add_child(ojol_root)
+
+	var motor = sc_motor.instantiate() as Node3D
+	motor.name = "MotorOjekPaket"
+	motor.position = Vector3(0.0, 0.10, 0.0)
+	for m in motor.find_children("*", "MeshInstance3D", true, false):
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ojol_root.add_child(motor)
+	ojol_roda_depan = motor.find_child("WheelFront", true, false) as Node3D
+	ojol_roda_belakang = motor.find_child("WheelRear", true, false) as Node3D
+
+	var dedi = sc_dedi.instantiate() as Node3D
+	dedi.name = "BangDedi"
+	dedi.position = Vector3(0.0, 0.12, -0.14)
+	ojol_root.add_child(dedi)
+	_optimasi_mesh_karakter(dedi)
+	_pasang_blob_shadow(ojol_root, 1.35)
+	_col_ojol = _pasang_kolisi_npc(ojol_root, 0.55, 1.5)
+	if _col_ojol != null:
+		_col_ojol.disabled = true
+
+	ojol_anim = dedi.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ojol_anim != null:
+		for anm in ["RideScooter", "RideTrail", "Idle", "Wave"]:
+			if ojol_anim.has_animation(anm):
+				ojol_anim.get_animation(anm).loop_mode = Animation.LOOP_LINEAR
+	return ojol_root
+
+func _gerak_ojol_ke(target_lokal: Vector3, kecepatan: float = 4.6):
+	if ojol_root == null or not is_inside_tree():
+		return
+	var jarak = ojol_root.position.distance_to(target_lokal)
+	if jarak < 0.05:
+		return
+	var dir = target_lokal - ojol_root.position
+	ojol_root.rotation.y = atan2(dir.x, dir.z)
+	var tw = create_tween()
+	tw.tween_property(ojol_root, "position", target_lokal, jarak / max(0.5, kecepatan))
+	await tw.finished
+
+func _putar_ojol_ke(target_rot_y: float, durasi: float = 0.28):
+	if ojol_root == null or not is_inside_tree():
+		return
+	var start_rot = ojol_root.rotation.y
+	var tw = create_tween()
+	tw.tween_method(func(t: float):
+		if ojol_root != null and is_instance_valid(ojol_root):
+			ojol_root.rotation.y = lerp_angle(start_rot, target_rot_y, t)
+	, 0.0, 1.0, durasi)
+	await tw.finished
+
+func _sekuens_ojol_ambil_bakso():
+	if ojol_state == "ambil_bakso" or sedang_masak_bakso or joko_state == "beli_bakso" or ojol_root == null or mas_ipit == null:
+		return
+	ojol_state = "ambil_bakso"
+	ojol_ambil_bakso = false
+	var y_o = ojol_root.position.y
+	var ord: Array = ORDERAN_OJOL[randi() % ORDERAN_OJOL.size()]
+
+	# 1. Bang Dedi menepi & parkir SEJAJAR pinggir jalan di depan gerobak bakso Mas Ipit!
+	var rot_sejajar = PI * 0.5 if ojol_arah > 0 else -PI * 0.5
+	await _gerak_ojol_ke(Vector3(8.5 - float(ojol_arah) * 2.2, y_o, 2.2), 3.6)
+	await _gerak_ojol_ke(Vector3(8.5, y_o, 1.45), 2.8)
+	await _putar_ojol_ke(rot_sejajar, 0.28)
+
+	ojol_teks = "Bang Dedi (Ojol): \"Permisi Mas Ipit! Ambil orderan GoMakan a/n " + str(ord[0]) + " ya!\""
+	ojol_teks_timer = 10.0
+	await get_tree().create_timer(1.4).timeout
+
+	# 2. Mas Ipit meracik pesanan GoMakan di belakang gerobak!
+	if not sedang_masak_bakso and not ipit_mode_ngobrol and is_inside_tree():
+		sedang_masak_bakso = true
+		var y_i = pos_ipit_nyender.y
+		if lbl_bubble_ipit != null and bubble_ipit != null:
+			lbl_bubble_ipit.text = "Siap Bang Dedi! Sebentar ya, saya bungkusin " + str(ord[1]) + "!"
+			bubble_ipit.visible = true
+		_main_anim_ipit("walk")
+		await _jalan_ipit_ke(Vector3(7.15, y_i, -0.45), 2.1)
+		await _jalan_ipit_ke(Vector3(7.15, y_i, -1.82), 2.1)
+		await _jalan_ipit_ke(Vector3(8.55, y_i, -1.82), 2.1)
+		await _putar_ipit_ke(0.0, 0.2)
+		_main_anim_ipit("masak")
+		if lbl_bubble_ipit != null:
+			lbl_bubble_ipit.text = "Bungkus orderan GoMakan (" + str(ord[1]) + ")..."
+		await get_tree().create_timer(2.3).timeout
+
+		if lbl_bubble_ipit != null:
+			lbl_bubble_ipit.text = "Ini pesanannya Bang Dedi! Hati-hati di jalan ya!"
+		ojol_teks = "Bang Dedi (Ojol): \"Siap makasih banyak Mas Ipit! Gas antar dulu! 🛵\""
+		ojol_teks_timer = 3.5
+		await get_tree().create_timer(1.6).timeout
+
+		# Mas Ipit kembali nyender di depan gerobak
+		_main_anim_ipit("walk")
+		await _jalan_ipit_ke(Vector3(7.15, y_i, -1.82), 2.1)
+		await _jalan_ipit_ke(Vector3(7.15, y_i, -0.45), 2.1)
+		await _jalan_ipit_ke(pos_ipit_nyender, 2.1)
+		await _putar_ipit_ke(0.0, 0.22)
+		_main_anim_ipit("sender")
+		sedang_masak_bakso = false
+	else:
+		await get_tree().create_timer(2.0).timeout
+
+	# 3. Bang Dedi menepi keluar perlahan kembali ke jalur jalan & lanjut melaju!
+	if ojol_root != null and is_instance_valid(ojol_root):
+		await _gerak_ojol_ke(Vector3(8.5 + float(ojol_arah) * 3.0, y_o, 3.2), 3.0)
+		await _gerak_ojol_ke(Vector3(8.5 + float(ojol_arah) * 5.2, y_o, 5.4), 3.8)
+		ojol_root.rotation.y = PI * 0.5 if ojol_arah > 0 else -PI * 0.5
+	ojol_state = "lewat"
+
+func _interaksi_ojol_dan_warga(w: Dictionary):
+	if w.get("minggir_ojol", false) or w["node"] == null or not is_instance_valid(w["node"]):
+		return
+	w["minggir_ojol"] = true
+	w["pause_timer"] = 5.0
+	var n = w["node"] as Node3D
+	var cfg: Dictionary = w["cfg"]
+	var ap = w["anim"] as AnimationPlayer
+	var z_asal: float = float(cfg["z"])
+
+	# 1. Warga berhenti, nengok ke arah motor Bang Dedi & beri reaksi ramah!
+	if ojol_root != null and is_instance_valid(ojol_root):
+		var dir_o = ojol_root.global_position - n.global_position
+		var rot_o = atan2(dir_o.x, dir_o.z)
+		var tw_r = create_tween()
+		tw_r.tween_property(n, "rotation:y", rot_o, 0.22)
+	var reaksi = [
+		"Eh Bang Dedi! Monggo lewat dulu, hati-hati ya!",
+		"Waduh kaget Bang! Iya sebentar saya minggir dulu!",
+		"Siap Bang Dedi! Silakan lewat dulu, semangat nariknya!"
+	]
+	w["teks"] = str(cfg["nama"]) + ": \"" + str(reaksi[randi() % reaksi.size()]) + "\""
+	if ap != null:
+		if ap.has_animation("Wave"):
+			ap.play("Wave", 0.18)
+		elif ap.has_animation("Idle"):
+			ap.play("Idle", 0.18)
+	await get_tree().create_timer(1.35).timeout
+	if not is_inside_tree() or not w["aktif"] or not is_instance_valid(n):
+		w["minggir_ojol"] = false
+		return
+
+	# 2. Warga melangkah minggir ke samping menjauhi jalur motor (z = 5.4)!
+	var z_minggir = 3.55 if z_asal <= 5.4 else 7.35
+	var target_m = Vector3(n.position.x, n.position.y, z_minggir)
+	n.rotation.y = 0.0 if z_minggir > n.position.z else PI
+	if ap != null and ap.has_animation("Walk"):
+		ap.play("Walk", 0.15)
+	var tw_m = create_tween()
+	tw_m.tween_property(n, "position", target_m, 0.85)
+	await tw_m.finished
+	if not is_inside_tree() or not w["aktif"] or not is_instance_valid(n):
+		w["minggir_ojol"] = false
+		return
+
+	# 3. Tunggu sebentar sampai motor lewat, lalu balik ke jalur & lanjut jalan!
+	if ap != null and ap.has_animation("Idle"):
+		ap.play("Idle", 0.18)
+	await get_tree().create_timer(1.4).timeout
+	if not is_inside_tree() or not w["aktif"] or not is_instance_valid(n):
+		w["minggir_ojol"] = false
+		return
+	var target_b = Vector3(n.position.x, n.position.y, z_asal)
+	n.rotation.y = 0.0 if z_asal > n.position.z else PI
+	if ap != null and ap.has_animation("Walk"):
+		ap.play("Walk", 0.15)
+	var tw_b = create_tween()
+	tw_b.tween_property(n, "position", target_b, 0.8)
+	await tw_b.finished
+	w["minggir_ojol"] = false
+	w["pause_timer"] = 0.0
+	if is_instance_valid(n):
+		n.rotation.y = PI * 0.5 if w["arah"] > 0 else -PI * 0.5
+
+func _sapa_ojol_dedi():
+	if ojol_root == null or ojol_state == "hilang":
+		return
+	_buka_ngobrol_warga("ojol")
+
+func _update_ojol_dedi(delta: float):
+	if not di_luar_rumah or sedang_transisi or komplek_luar == null:
+		if bubble_ojol != null:
+			bubble_ojol.visible = false
+		if ojol_root != null and is_instance_valid(ojol_root):
+			ojol_root.visible = false
+		if _col_ojol != null and is_instance_valid(_col_ojol):
+			_col_ojol.disabled = true
+		if ojol_anim != null and is_instance_valid(ojol_anim) and ojol_anim.is_playing():
+			ojol_anim.pause()
+		return
+
+	if ojol_teks_timer > 0.0:
+		ojol_teks_timer -= delta
+		if ojol_teks_timer <= 0.0:
+			ojol_teks = ""
+	if ojol_klakson_cd > 0.0:
+		ojol_klakson_cd -= delta
+
+	# Kalau sedang mode ngobrol dengan warga/ojol tapi Rudi sudah menjauh -> otomatis tutup!
+	if warga_mode_ngobrol and not _sedang_dialog_warga:
+		var tinfo = _info_target_warga()
+		var tn = tinfo.get("node", null) as Node3D
+		if tn == null or not is_instance_valid(tn) or not tn.visible:
+			_akhiri_ngobrol_warga()
+		else:
+			var d_w = Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(tn.global_position.x, tn.global_position.z))
+			if d_w > 3.4:
+				if _warga_ngobrol_target.begins_with("warga_"):
+					var wi = int(_warga_ngobrol_target.substr(6))
+					if wi >= 0 and wi < warga_list.size():
+						warga_list[wi]["pause_timer"] = 0.2
+				_akhiri_ngobrol_warga()
+
+	if ojol_state == "hilang":
+		if ojol_root != null and is_instance_valid(ojol_root):
+			ojol_root.visible = false
+		if _col_ojol != null and is_instance_valid(_col_ojol):
+			_col_ojol.disabled = true
+		if ojol_anim != null and is_instance_valid(ojol_anim) and ojol_anim.is_playing():
+			ojol_anim.pause()
+		ojol_timer -= delta
+		if ojol_timer <= 0.0:
+			var n = _pastikan_node_ojol()
+			if n != null:
+				ojol_arah = 1 if (randi() % 2 == 0) else -1
+				n.position = Vector3(-19.5 if ojol_arah > 0 else 19.5, 0.12, 5.4)
+				n.rotation.y = PI * 0.5 if ojol_arah > 0 else -PI * 0.5
+				n.visible = true
+				if _col_ojol != null:
+					_col_ojol.disabled = false
+				if ojol_anim != null and ojol_anim.has_animation("RideScooter"):
+					ojol_anim.play("RideScooter", 0.15)
+				ojol_ambil_bakso = (randf() < 0.55)
+				ojol_speed_cur = 5.0
+				_ojol_prev_pos = n.position
+				ojol_state = "lewat"
+	elif ojol_state == "lewat":
+		if ojol_root != null and is_instance_valid(ojol_root):
+			ojol_root.visible = true
+			if _col_ojol != null and _col_ojol.disabled:
+				_col_ojol.disabled = false
+			if ojol_anim != null and ojol_anim.has_animation("RideScooter") and (ojol_anim.current_animation != "RideScooter" or not ojol_anim.is_playing()):
+				ojol_anim.play("RideScooter", 0.15)
+
+			# Otomatis rem & berhenti jika Rudi ATAU warga lain ada di depan jalur motor atau sedang ngobrol!
+			var dx_r = player.global_position.x - ojol_root.global_position.x
+			var dz_r = abs(player.global_position.z - ojol_root.global_position.z)
+			var rudi_di_depan = (dx_r * float(ojol_arah) > -0.35 and dx_r * float(ojol_arah) < 3.1 and dz_r < 1.35)
+			var warga_di_depan := false
+			var warga_depan_ref: Dictionary = {}
+			for w in warga_list:
+				if not w["aktif"] or w["node"] == null or not is_instance_valid(w["node"]):
+					continue
+				var wn = w["node"] as Node3D
+				var dx_w = wn.global_position.x - ojol_root.global_position.x
+				var dz_w = abs(wn.global_position.z - ojol_root.global_position.z)
+				if dx_w * float(ojol_arah) > -0.35 and dx_w * float(ojol_arah) < 3.4 and dz_w < 1.35:
+					warga_di_depan = true
+					warga_depan_ref = w
+					break
+
+			var sedang_ngobrol_ojol = (warga_mode_ngobrol and _warga_ngobrol_target == "ojol")
+			if rudi_di_depan or warga_di_depan or sedang_ngobrol_ojol:
+				ojol_speed_cur = lerpf(ojol_speed_cur, 0.0, min(1.0, 12.0 * delta))
+				if rudi_di_depan and not sedang_ngobrol_ojol and ojol_klakson_cd <= 0.0:
+					ojol_klakson_cd = 4.5
+					ojol_teks = "Bang Dedi (Ojol): \"Tiinnn! Permisi Mas Rudi, awas ketabrak nih! 🛵\""
+					ojol_teks_timer = 2.6
+					_sfx("res://assets/audio/sfx_klakson_motor.wav")
+				elif warga_di_depan and not warga_depan_ref.is_empty():
+					if ojol_klakson_cd <= 0.0:
+						ojol_klakson_cd = 4.5
+						ojol_teks = "Bang Dedi (Ojol): \"Tiinnn! Permisi " + str(warga_depan_ref["cfg"]["nama"]) + ", numpang lewat ya! 🛵\""
+						ojol_teks_timer = 2.8
+						_sfx("res://assets/audio/sfx_klakson_motor.wav")
+					if not warga_depan_ref.get("minggir_ojol", false):
+						_interaksi_ojol_dan_warga(warga_depan_ref)
+			else:
+				ojol_speed_cur = lerpf(ojol_speed_cur, 5.0, min(1.0, 5.0 * delta))
+
+			ojol_root.position.x += float(ojol_arah) * ojol_speed_cur * delta
+			ojol_root.rotation.y = PI * 0.5 if ojol_arah > 0 else -PI * 0.5
+			if ojol_ambil_bakso and ada_bakso and not sedang_masak_bakso and joko_state != "beli_bakso" and abs(ojol_root.position.x - (8.5 - float(ojol_arah) * 4.2)) < 0.8:
+				_sekuens_ojol_ambil_bakso()
+			elif (ojol_arah > 0 and ojol_root.position.x > 20.5) or (ojol_arah < 0 and ojol_root.position.x < -20.5):
+				ojol_state = "hilang"
+				var jam_o = fmod(root_node.waktu_menit / 60.0, 24.0) if (root_node != null and "waktu_menit" in root_node) else 12.0
+				ojol_timer = randf_range(75.0, 120.0) if (jam_o >= 22.0 or jam_o < 6.0) else randf_range(55.0, 95.0)
+				ojol_root.visible = false
+				if _col_ojol != null:
+					_col_ojol.disabled = true
+				if ojol_anim != null and ojol_anim.is_playing():
+					ojol_anim.pause()
+	elif ojol_state == "ambil_bakso":
+		if ojol_root != null and is_instance_valid(ojol_root):
+			ojol_root.visible = true
+			if _col_ojol != null and _col_ojol.disabled:
+				_col_ojol.disabled = false
+			if ojol_anim != null and ojol_anim.has_animation("RideScooter") and (ojol_anim.current_animation != "RideScooter" or not ojol_anim.is_playing()):
+				ojol_anim.play("RideScooter", 0.15)
+
+	if ojol_root != null and is_instance_valid(ojol_root) and ojol_root.visible:
+		var d_roda = ojol_root.position.distance_to(_ojol_prev_pos)
+		if d_roda > 0.001 and d_roda < 5.0:
+			var spin = d_roda * 2.8
+			if ojol_roda_depan != null:
+				ojol_roda_depan.rotation.x += spin
+			if ojol_roda_belakang != null:
+				ojol_roda_belakang.rotation.x += spin
+		_ojol_prev_pos = ojol_root.position
+
+	if bubble_ojol != null:
+		if ojol_root != null and ojol_root.visible and ojol_teks != "" and cam_luar != null and cam_luar.current:
+			var kepala = ojol_root.global_position + Vector3(0.0, 3.0, 0.0)
+			if not cam_luar.is_position_behind(kepala):
+				lbl_bubble_ojol.text = ojol_teks
+				bubble_ojol.visible = true
+				var scr = cam_luar.unproject_position(kepala)
+				var vp_sz = get_viewport().get_visible_rect().size
+				bubble_ojol.reset_size()
+				var sz = bubble_ojol.size
+				bubble_ojol.position = Vector2(
+					clamp(scr.x - sz.x * 0.5, 10.0, max(10.0, vp_sz.x - sz.x - 10.0)),
+					clamp(scr.y - sz.y - 10.0, 48.0, max(48.0, vp_sz.y - sz.y - 10.0))
+				)
+			else:
+				bubble_ojol.visible = false
+		else:
+			bubble_ojol.visible = false
 
 func _buat_kamera_luar():
 	cam_luar = Camera3D.new()
@@ -662,6 +1692,44 @@ func _buat_ui():
 	lbl_bubble_joko.add_theme_color_override("font_color", Color(0.10, 0.14, 0.22))
 	lbl_bubble_joko.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bubble_joko.add_child(lbl_bubble_joko)
+
+	# 3b2. Bubble Ucapan Warga Komplek (shared 1 panel untuk 5 warga!)
+	bubble_warga = PanelContainer.new()
+	bubble_warga.visible = false
+	bubble_warga.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bw = _st(Color(0.97, 0.99, 0.96, 0.96), Color(0.24, 0.72, 0.44, 0.95), 14, 2, 12, 7)
+	bw.shadow_color = Color(0, 0, 0, 0.30)
+	bw.shadow_size = 8
+	bubble_warga.add_theme_stylebox_override("panel", bw)
+	ui_layer.add_child(bubble_warga)
+
+	lbl_bubble_warga = Label.new()
+	lbl_bubble_warga.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_bubble_warga.autowrap_mode = TextServer.AUTOWRAP_WORD
+	lbl_bubble_warga.custom_minimum_size = Vector2(210, 0)
+	lbl_bubble_warga.add_theme_font_size_override("font_size", 13)
+	lbl_bubble_warga.add_theme_color_override("font_color", Color(0.10, 0.16, 0.14))
+	lbl_bubble_warga.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bubble_warga.add_child(lbl_bubble_warga)
+
+	# 3b3. Bubble Ucapan Bang Dedi (Ojol naik motor!)
+	bubble_ojol = PanelContainer.new()
+	bubble_ojol.visible = false
+	bubble_ojol.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bo = _st(Color(0.92, 0.99, 0.94, 0.96), Color(0.12, 0.72, 0.34, 0.95), 14, 2, 12, 7)
+	bo.shadow_color = Color(0, 0, 0, 0.30)
+	bo.shadow_size = 8
+	bubble_ojol.add_theme_stylebox_override("panel", bo)
+	ui_layer.add_child(bubble_ojol)
+
+	lbl_bubble_ojol = Label.new()
+	lbl_bubble_ojol.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_bubble_ojol.autowrap_mode = TextServer.AUTOWRAP_WORD
+	lbl_bubble_ojol.custom_minimum_size = Vector2(220, 0)
+	lbl_bubble_ojol.add_theme_font_size_override("font_size", 13)
+	lbl_bubble_ojol.add_theme_color_override("font_color", Color(0.08, 0.18, 0.12))
+	lbl_bubble_ojol.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bubble_ojol.add_child(lbl_bubble_ojol)
 
 	# 3c. Bubble Pilihan & Ucapan melayang di atas kepala Rudi (bisa langsung di-tap / klik!)
 	bubble_rudi = PanelContainer.new()
@@ -849,6 +1917,10 @@ func _jalankan_aksi_aktif():
 		_buka_interaksi_ipit()
 	elif aksi_prompt_aktif == "rt_joko":
 		_buka_rt_joko()
+	elif aksi_prompt_aktif == "warga":
+		_sapa_warga(_warga_terdekat_idx)
+	elif aksi_prompt_aktif == "ojol_dedi":
+		_sapa_ojol_dedi()
 
 func _pindah_ke_luar():
 	if player == null or di_luar_rumah or sedang_transisi:
@@ -967,7 +2039,6 @@ func _set_visibilitas_area(keluar: bool):
 		if root_node.has_method("_update_siklus_matahari"):
 			root_node._update_siklus_matahari()
 	_status_lampu_jalan = -1
-	_lampu_terdekat_aktif = null
 
 func _jeda_waktu_menu():
 	if root_node != null and "waktu_jalan" in root_node:
@@ -1251,19 +2322,69 @@ func _tampil_toast(pesan: String, durasi: float = 3.2):
 	if is_inside_tree() and panel_toast != null and lbl_toast.text == pesan:
 		panel_toast.visible = false
 
+func _hitung_poin_keakraban(npc_id: String, aksi: String, item_id: String = "") -> Dictionary:
+	var prof: Dictionary = KEPRIBADIAN_NPC.get(npc_id, {})
+	var base := 5.0 if aksi == "sapa" else (5.0 if aksi == "tanya" else 14.0)
+	var mult := 1.0
+	if aksi == "sapa":
+		mult = float(prof.get("mult_sapa", 1.0))
+	elif aksi == "tanya":
+		mult = float(prof.get("mult_tanya", 1.0))
+	else:
+		mult = float(prof.get("mult_hadiah", 1.0))
+
+	# Cek status favorit / kurang suka pada hadiah makanan
+	var status := "biasa"
+	if aksi == "hadiah" and item_id != "":
+		var fav: Array = prof.get("favorit", [])
+		var tdk: Array = prof.get("tidak_suka", [])
+		if fav.has(item_id):
+			status = "favorit"
+			mult *= 2.0
+		elif tdk.has(item_id):
+			return {"poin": -3, "status": "tidak_suka", "bonus_jam": false}
+
+	# Bonus jam ramah (mis. Pak Bambang Hansip lebih ramah saat jaga malam!)
+	var bonus_jam := false
+	var jr: Array = prof.get("jam_ramah", [])
+	if jr.size() == 2 and root_node != null and "waktu_menit" in root_node:
+		var jam_i = int(fmod(root_node.waktu_menit / 60.0, 24.0))
+		var h0: int = int(jr[0])
+		var h1: int = int(jr[1])
+		if (h0 <= h1 and jam_i >= h0 and jam_i <= h1) or (h0 > h1 and (jam_i >= h0 or jam_i <= h1)):
+			bonus_jam = true
+			mult *= 1.35
+
+	# Anti-spam harian untuk sapa & tanya (interaksi ke-2 dst di hari yang sama = 50%)
+	if aksi != "hadiah":
+		var hari_skrg = root_node.hari if (root_node != null and "hari" in root_node) else 1
+		var k_h = npc_id + ":" + aksi
+		if int(_interaksi_harian.get(k_h, -1)) == hari_skrg:
+			mult *= 0.5
+		else:
+			_interaksi_harian[k_h] = hari_skrg
+
+	var hasil = max(1, int(round(base * mult)))
+	return {"poin": hasil, "status": status, "bonus_jam": bonus_jam}
+
 func _naikkan_keakraban_npc(npc_id: String, poin: int):
 	if root_node == null or not root_node.has_method("tambah_keakraban"):
 		return
+	if poin > 0 and root_node.has_method("tambah_mood"):
+		root_node.tambah_mood(4.0)
 	var naik_lv = root_node.tambah_keakraban(npc_id, poin)
 	if naik_lv:
-		var nama_npc = "Mas Ipit" if npc_id == "mas_ipit" else "Pak RT Joko"
+		var prof: Dictionary = KEPRIBADIAN_NPC.get(npc_id, {})
+		var nama_npc = str(prof.get("nama", npc_id))
 		var lbl_lv = root_node.get_label_keakraban(npc_id)
 		var bonus = ""
 		if npc_id == "mas_ipit":
 			bonus = " • Diskon Bakso " + str(_diskon_bakso_persen()) + "%!"
-		else:
+		elif npc_id == "rt_joko":
 			var lv_rt = root_node.get_level_keakraban("rt_joko")
 			bonus = " • Bonus Promo Warga RT (+Subs naik)!" if lv_rt >= 2 else ""
+		else:
+			bonus = " • Makin ramah & bonus Subs sapaan naik!"
 		_tampil_toast("🎉 Keakraban " + nama_npc + " naik jadi " + lbl_lv + bonus, 4.0)
 
 func _mulai_rekam_vlog(jenis_req: String = "review_bakso"):
@@ -1525,7 +2646,7 @@ func _main_anim_joko(mode: String):
 		joko_anim_aktif = mode
 		rt_joko.play_sprite_anim(mode)
 		return
-	if anim_joko == null or joko_anim_aktif == mode:
+	if anim_joko == null or (joko_anim_aktif == mode and anim_joko.is_playing()):
 		return
 	joko_anim_aktif = mode
 	if mode == "walk":
@@ -1572,6 +2693,14 @@ func _tambah_header_keakraban_rudi(nama_npc: String, npc_id: String):
 	lh.add_theme_font_size_override("font_size", 11)
 	lh.add_theme_color_override("font_color", Color(1.0, 0.88, 0.56))
 	box_pilihan_rudi.add_child(lh)
+	var prof: Dictionary = KEPRIBADIAN_NPC.get(npc_id, {})
+	if not prof.is_empty():
+		var lp = Label.new()
+		lp.text = str(prof["sifat"]) + " • " + str(prof["kesulitan"])
+		lp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lp.add_theme_font_size_override("font_size", 10)
+		lp.add_theme_color_override("font_color", prof.get("warna", Color(0.8, 0.85, 0.92)))
+		box_pilihan_rudi.add_child(lp)
 
 func _tampil_pilihan_rudi():
 	if bubble_rudi == null or box_pilihan_rudi == null:
@@ -1586,7 +2715,8 @@ func _tampil_pilihan_rudi():
 	_tambah_tombol_rudi("👋 Menyapa", Color(0.32, 0.72, 0.98), func():
 		if sedang_ngobrol_joko:
 			return
-		_naikkan_keakraban_npc("rt_joko", 4)
+		var res = _hitung_poin_keakraban("rt_joko", "sapa")
+		_naikkan_keakraban_npc("rt_joko", int(res["poin"]))
 		var u_rudi = _ambil_dialog_joko(DIALOG_RUDI_SAPA, "r_sapa")
 		var b_joko = _ambil_dialog_joko(DIALOG_JOKO_SAPA, "sapa")
 		_jalankan_dialog_rudi_joko(u_rudi, b_joko)
@@ -1599,7 +2729,8 @@ func _tampil_pilihan_rudi():
 	_tambah_tombol_rudi("❓ Bertanya", Color(0.58, 0.48, 0.96), func():
 		if sedang_ngobrol_joko:
 			return
-		_naikkan_keakraban_npc("rt_joko", 4)
+		var res = _hitung_poin_keakraban("rt_joko", "tanya")
+		_naikkan_keakraban_npc("rt_joko", int(res["poin"]))
 		var u_rudi = _ambil_dialog_joko(DIALOG_RUDI_TANYA, "r_tanya")
 		var b_joko = _ambil_dialog_joko(DIALOG_JOKO_TANYA, "tanya")
 		_jalankan_dialog_rudi_joko(u_rudi, b_joko)
@@ -1642,15 +2773,27 @@ func _tampil_pilihan_makanan_rudi():
 				tas.isi_tas[item_id_cap] = int(tas.isi_tas[item_id_cap]) - 1
 				if tas.has_method("_update_badge"):
 					tas._update_badge()
-				_naikkan_keakraban_npc("rt_joko", 15)
+				var res = _hitung_poin_keakraban("rt_joko", "hadiah", item_id_cap)
+				var pts: int = int(res["poin"])
+				_naikkan_keakraban_npc("rt_joko", pts)
 				var lv_rt = root_node.get_level_keakraban("rt_joko") if (root_node != null and root_node.has_method("get_level_keakraban")) else 1
-				var bonus_subs = 6 if lv_rt >= 3 else (4 if lv_rt == 2 else 2)
-				if root_node != null and root_node.has_method("tambah_subs"):
+				var bonus_subs = 0 if res["status"] == "tidak_suka" else (6 if lv_rt >= 3 else (4 if lv_rt == 2 else 2))
+				if res["status"] == "favorit":
+					bonus_subs += 2
+				if bonus_subs > 0 and root_node != null and root_node.has_method("tambah_subs"):
 					root_node.tambah_subs(bonus_subs)
 				if root_node != null and root_node.has_method("simpan_game"):
 					root_node.simpan_game()
 				var u_rudi = _ambil_dialog_joko(DIALOG_RUDI_MAKANAN, "r_makan") % nm_it
-				var b_joko = (_ambil_dialog_joko(DIALOG_JOKO_MAKANAN, "makan") % nm_it) + " (+" + str(bonus_subs) + " Subs!)"
+				var b_joko := ""
+				if res["status"] == "tidak_suka":
+					_tampil_toast("😅 Pak RT kurang cocok dengan " + nm_it + " (" + str(pts) + " Akrab)", 3.0)
+					b_joko = "Aduh Mas Rudi, bapak sudah tua kurang kuat minum " + nm_it + " hehe... makasih ya niat baiknya."
+				elif res["status"] == "favorit":
+					_tampil_toast("💖 FAVORIT Pak RT! (+" + str(pts) + " Akrab, +" + str(bonus_subs) + " Subs)", 3.2)
+					b_joko = "WAH! " + nm_it + " ini kesukaan Bapak banget Rud! Langsung Bapak share channel kamu ke grup RT! (+" + str(bonus_subs) + " Subs!)"
+				else:
+					b_joko = (_ambil_dialog_joko(DIALOG_JOKO_MAKANAN, "makan") % nm_it) + " (+" + str(bonus_subs) + " Subs!)"
 				_jalankan_dialog_rudi_joko(u_rudi, b_joko)
 			)
 
@@ -1803,7 +2946,7 @@ func _akhiri_ngobrol_joko():
 	joko_mode_ngobrol = false
 	joko_berhenti = false
 	sedang_ngobrol_joko = false
-	if bubble_rudi != null and not ipit_mode_ngobrol:
+	if bubble_rudi != null and not ipit_mode_ngobrol and not warga_mode_ngobrol:
 		bubble_rudi.visible = false
 
 func _buka_interaksi_ipit():
@@ -1892,11 +3035,16 @@ func _tampil_pilihan_kasih_ipit():
 					tas.isi_tas[item_id_cap] = int(tas.isi_tas[item_id_cap]) - 1
 					if tas.has_method("_update_badge"):
 						tas._update_badge()
-					_naikkan_keakraban_npc("mas_ipit", 15)
+					var res = _hitung_poin_keakraban("mas_ipit", "hadiah", item_id_cap)
+					var pts: int = int(res["poin"])
+					_naikkan_keakraban_npc("mas_ipit", pts)
+					var bonus_s = 4 if res["status"] == "favorit" else 2
 					if root_node != null and root_node.has_method("tambah_subs"):
-						root_node.tambah_subs(2)
+						root_node.tambah_subs(bonus_s)
 					if root_node != null and root_node.has_method("simpan_game"):
 						root_node.simpan_game()
+					if res["status"] == "favorit":
+						_tampil_toast("💖 FAVORIT Mas Ipit! (+" + str(pts) + " Akrab, +" + str(bonus_s) + " Subs)", 3.2)
 					var b_senang = _ambil_dialog_joko(DIALOG_IPIT_KASIH_SENANG, "i_kasih") % nm_it
 					_jalankan_dialog_rudi_ipit(u_r, b_senang, false)
 			)
@@ -1939,7 +3087,7 @@ func _jalankan_dialog_rudi_ipit(ucapan_rudi: String, balasan_ipit: String, bingu
 
 func _akhiri_interaksi_ipit():
 	ipit_mode_ngobrol = false
-	if bubble_rudi != null and not joko_mode_ngobrol:
+	if bubble_rudi != null and not joko_mode_ngobrol and not warga_mode_ngobrol:
 		bubble_rudi.visible = false
 
 func _buka_rt_joko(_pesan_awal: String = ""):
@@ -2042,34 +3190,17 @@ func _process(delta):
 	if player == null:
 		return
 
-	# Nyalakan HANYA 1 lampu teras terdekat dengan Rudi saat malam (hemat GPU mobile/web: 1 OmniLight vs 6!)
-	if root_node != null and "waktu_menit" in root_node:
+	# Fade halus 6 glow cahaya lampu rumah statis saat malam (0 OmniLight3D = super ringan & diam di tempat!)
+	if _mat_glow_lampu != null and root_node != null and "waktu_menit" in root_node:
 		var jam_f = fmod(root_node.waktu_menit / 60.0, 24.0)
 		var malam = (jam_f >= 17.5 or jam_f < 6.0)
-		var nyala = (malam and di_luar_rumah)
-		if not nyala:
-			if _status_lampu_jalan != 0 or _lampu_terdekat_aktif != null:
-				_status_lampu_jalan = 0
-				_lampu_terdekat_aktif = null
-				for l in lampu_jalan_list:
-					l.visible = false
-					l.light_energy = 0.0
-		else:
-			var terdekat: Light3D = null
-			var min_d := INF
-			var p_pos = player.global_position
-			for l in lampu_jalan_list:
-				var d = p_pos.distance_squared_to(l.global_position)
-				if d < min_d:
-					min_d = d
-					terdekat = l
-			if terdekat != _lampu_terdekat_aktif or _status_lampu_jalan != 1:
-				_status_lampu_jalan = 1
-				_lampu_terdekat_aktif = terdekat
-				for l in lampu_jalan_list:
-					var aktif = (l == terdekat)
-					l.visible = aktif
-					l.light_energy = 3.2 if aktif else 0.0
+		var target_a = 1.0 if (malam and di_luar_rumah) else 0.0
+		_glow_lampu_alpha = lerpf(_glow_lampu_alpha, target_a, min(1.0, 3.5 * delta))
+		var aktif = (_glow_lampu_alpha > 0.02)
+		_mat_glow_lampu.albedo_color = Color(1.0, 0.82, 0.48, _glow_lampu_alpha * 0.24 if aktif else 0.0)
+		for g in _glow_lampu_list:
+			if g != null and g.visible != aktif:
+				g.visible = aktif
 
 	# Kamera luar mengikuti Rudi secara mulus sepanjang & selebar jalan perumahan!
 	if di_luar_rumah and cam_luar != null and cam_luar.current:
@@ -2112,11 +3243,14 @@ func _process(delta):
 		if di_luar_rumah and not sedang_transisi:
 			if joko_state == "hilang":
 				rt_joko.visible = false
+				if _col_joko != null and not _col_joko.disabled:
+					_col_joko.disabled = true
 				if anim_joko != null and anim_joko.is_playing():
 					anim_joko.pause()
+					joko_anim_aktif = ""
 				if bubble_joko != null:
 					bubble_joko.visible = false
-				if bubble_rudi != null and not ipit_mode_ngobrol:
+				if bubble_rudi != null and not ipit_mode_ngobrol and not warga_mode_ngobrol:
 					bubble_rudi.visible = false
 				joko_timer_muncul -= delta
 				if joko_timer_muncul <= 0.0:
@@ -2125,16 +3259,22 @@ func _process(delta):
 					rt_joko.position = Vector3(-17.5 if joko_patrol_arah > 0 else 17.5, 0.12, 3.3)
 					rt_joko.rotation.y = PI * 0.5 if joko_patrol_arah > 0 else -PI * 0.5
 					rt_joko.visible = true
+					if _col_joko != null:
+						_col_joko.disabled = false
 					# Maksimal 1-2 kali beli bakso saja dalam 1 game!
 					joko_mau_bakso = (joko_jumlah_beli_bakso < joko_maks_beli_bakso and randf() < 0.28)
 					joko_state = "patroli"
 					rudi_dekat_joko = false
 			elif joko_state == "beli_bakso":
 				rt_joko.visible = true
-				if bubble_rudi != null and not ipit_mode_ngobrol:
+				if _col_joko != null and _col_joko.disabled:
+					_col_joko.disabled = false
+				if bubble_rudi != null and not ipit_mode_ngobrol and not warga_mode_ngobrol:
 					bubble_rudi.visible = false
 			else:
 				rt_joko.visible = true
+				if _col_joko != null and _col_joko.disabled:
+					_col_joko.disabled = false
 				var p2 = Vector2(player.global_position.x, player.global_position.z)
 				var j2 = Vector2(rt_joko.global_position.x, rt_joko.global_position.z)
 				var d_joko = p2.distance_to(j2)
@@ -2155,7 +3295,7 @@ func _process(delta):
 						bubble_rudi.visible = (not menu_toko_terbuka)
 				else:
 					joko_berhenti = false
-					if bubble_rudi != null and not ipit_mode_ngobrol:
+					if bubble_rudi != null and not ipit_mode_ngobrol and not warga_mode_ngobrol:
 						bubble_rudi.visible = false
 					# Jalan lurus menyusuri komplek dengan kecepatan sama persis seperti Rudi (2.5)
 					_main_anim_joko("walk")
@@ -2252,6 +3392,10 @@ func _process(delta):
 			joko_berhenti = false
 			joko_mode_ngobrol = false
 
+	_update_warga_komplek(delta)
+	_update_ojol_dedi(delta)
+	_hindari_tumpukan_bubble_rudi()
+
 	# Update timer Minigame Susun Kalimat Vlog (12 detik per kalimat!)
 	if minigame_vlog_aktif:
 		if not mg_kunci_input:
@@ -2288,8 +3432,46 @@ func _process(delta):
 		elif ada_bakso and not sedang_masak_bakso and not ipit_mode_ngobrol and pos_p.distance_to(Vector2(pos_bakso.x, pos_bakso.z)) <= JARAK_TOKO:
 			aksi_prompt_aktif = "bakso"
 			lbl_prompt.text = "[E] Ngobrol dengan Mas Ipit"
+		elif _warga_terdekat_idx != -1 and not ipit_mode_ngobrol and not joko_mode_ngobrol and not warga_mode_ngobrol:
+			aksi_prompt_aktif = "warga"
+			lbl_prompt.text = "[E] Ngobrol dengan " + str(warga_list[_warga_terdekat_idx]["cfg"]["nama"])
+		elif ojol_root != null and ojol_root.visible and ojol_state != "hilang" and not ipit_mode_ngobrol and not joko_mode_ngobrol and not warga_mode_ngobrol and pos_p.distance_to(Vector2(ojol_root.global_position.x, ojol_root.global_position.z)) <= 2.95:
+			aksi_prompt_aktif = "ojol_dedi"
+			lbl_prompt.text = "[E] Ngobrol dengan Bang Dedi (Ojol)"
 
 	ui_prompt.visible = (aksi_prompt_aktif != "")
+
+func _hindari_tumpukan_bubble_rudi():
+	if bubble_rudi == null or not bubble_rudi.visible or cam_luar == null or not cam_luar.current or player == null:
+		return
+	var vp_sz = get_viewport().get_visible_rect().size
+	var kaki_r = player.global_position + Vector3(0.0, -0.95, 0.0)
+	var scr_kaki = cam_luar.unproject_position(kaki_r)
+	bubble_rudi.reset_size()
+	var sz_r = bubble_rudi.size
+	var pos_r = bubble_rudi.position
+	for other in [bubble_warga, bubble_ojol]:
+		if other == null or not other.visible:
+			continue
+		other.reset_size()
+		var rect_o = Rect2(other.position, other.size).grow(8.0)
+		var rect_r = Rect2(pos_r, sz_r)
+		if rect_o.intersects(rect_r):
+			# Coba pindah ke bawah kaki Rudi / di bawah bubble lawan; jika mentok bawah layar, taruh di atas bubble lawan!
+			var y_bawah = max(scr_kaki.y + 12.0, other.position.y + other.size.y + 12.0)
+			if y_bawah + sz_r.y <= vp_sz.y - 14.0:
+				pos_r.y = y_bawah
+			else:
+				var y_atas = other.position.y - sz_r.y - 10.0
+				if y_atas >= 48.0:
+					pos_r.y = y_atas
+				else:
+					# Geser menyamping jika ruang vertikal sempit
+					if pos_r.x >= other.position.x:
+						pos_r.x = clamp(other.position.x + other.size.x + 10.0, 10.0, max(10.0, vp_sz.x - sz_r.x - 10.0))
+					else:
+						pos_r.x = clamp(other.position.x - sz_r.x - 10.0, 10.0, max(10.0, vp_sz.x - sz_r.x - 10.0))
+	bubble_rudi.position = pos_r
 
 func _unhandled_input(event):
 	if minigame_vlog_aktif and event is InputEventKey and event.pressed and not event.echo:

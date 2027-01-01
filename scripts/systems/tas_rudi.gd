@@ -12,33 +12,33 @@ const KATALOG_ITEM = {
 		"nama": "Kopi Susu Gula Aren",
 		"ikon": "☕",
 		"warna": Color(0.76, 0.50, 0.28),
-		"desc": "Pulihkan +20 Stamina. Cocok diminum pas live!",
+		"desc": "+20 Stamina, +35 Haus, +10 Mood. Cocok pas live!",
 		"jenis": "stamina",
-		"nilai": 20
+		"nilai": 20, "lapar": 5, "haus": 35, "mood": 10
 	},
 	"mie_instan": {
 		"nama": "Mie Instan + Telor",
 		"ikon": "🍜",
 		"warna": Color(0.98, 0.70, 0.24),
-		"desc": "Pulihkan +28 Stamina. Wajib buat anak kos!",
+		"desc": "+28 Stamina, +45 Lapar, +8 Mood. Wajib buat anak kos!",
 		"jenis": "stamina",
-		"nilai": 28
+		"nilai": 28, "lapar": 45, "haus": 10, "mood": 8
 	},
 	"nasi_goreng": {
 		"nama": "Nasi Goreng Spesial",
 		"ikon": "🍛",
 		"warna": Color(0.95, 0.42, 0.28),
-		"desc": "Pulihkan +42 Stamina. Kenyang sampai subuh!",
+		"desc": "+42 Stamina, +60 Lapar, +12 Mood. Kenyang sampai subuh!",
 		"jenis": "stamina",
-		"nilai": 42
+		"nilai": 42, "lapar": 60, "haus": 5, "mood": 12
 	},
 	"energy_rgb": {
 		"nama": "Energy Drink RGB",
 		"ikon": "⚡",
 		"warna": Color(0.28, 0.88, 1.0),
-		"desc": "Pulihkan +58 Stamina. Ngebut maraton stream!",
+		"desc": "+58 Stamina, +40 Haus, +14 Mood. Ngebut maraton stream!",
 		"jenis": "stamina",
-		"nilai": 58
+		"nilai": 58, "lapar": 0, "haus": 40, "mood": 14
 	},
 	"voucher_promo": {
 		"nama": "Voucher Promo Story",
@@ -61,36 +61,36 @@ const KATALOG_ITEM = {
 		"ikon": "🍜",
 		"gambar": "res://assets/ui/menu_bakso/bakso_biasa.jpg",
 		"warna": Color(1.0, 0.62, 0.22),
-		"desc": "Bakso kuah gurih dari Mas Ipit (+32 Stamina).",
+		"desc": "+32 Stamina, +45 Lapar, +15 Haus, +10 Mood.",
 		"jenis": "stamina",
-		"nilai": 32
+		"nilai": 32, "lapar": 45, "haus": 15, "mood": 10
 	},
 	"bakso_urat": {
 		"nama": "Bakso Urat Jumbo (Bungkus)",
 		"ikon": "🍜",
 		"gambar": "res://assets/ui/menu_bakso/bakso_urat.jpg",
 		"warna": Color(0.96, 0.45, 0.18),
-		"desc": "Bakso urat sambal pedas Mas Ipit (+50 Stamina).",
+		"desc": "+50 Stamina, +60 Lapar, +15 Haus, +14 Mood.",
 		"jenis": "stamina",
-		"nilai": 50
+		"nilai": 50, "lapar": 60, "haus": 15, "mood": 14
 	},
 	"mie_ayam_bakso": {
 		"nama": "Mie Ayam Bakso (Bungkus)",
 		"ikon": "🍲",
 		"gambar": "res://assets/ui/menu_bakso/mie_ayam_bakso.jpg",
 		"warna": Color(0.95, 0.72, 0.22),
-		"desc": "Mie ayam bakso komplit Mas Ipit (+60 Stamina).",
+		"desc": "+60 Stamina, +70 Lapar, +15 Haus, +16 Mood.",
 		"jenis": "stamina",
-		"nilai": 60
+		"nilai": 60, "lapar": 70, "haus": 15, "mood": 16
 	},
 	"es_teh_ipit": {
 		"nama": "Es Teh Manis Mas Ipit",
 		"ikon": "🧋",
 		"gambar": "res://assets/ui/menu_bakso/es_teh_manis.jpg",
 		"warna": Color(0.78, 0.52, 0.22),
-		"desc": "Es teh manis segar bungkusan Mas Ipit (+15 Stamina).",
+		"desc": "+15 Stamina, +50 Haus, +10 Mood. Segar banget!",
 		"jenis": "stamina",
-		"nilai": 15
+		"nilai": 15, "lapar": 0, "haus": 50, "mood": 10
 	}
 }
 
@@ -370,14 +370,27 @@ func _pakai_item(id_item: String):
 		return
 	var info = KATALOG_ITEM[id_item]
 	if info["jenis"] == "stamina":
-		if root_node != null and "energi" in root_node and "max_energi" in root_node and root_node.energi >= root_node.max_energi:
-			lbl_status_tas.text = "Stamina kamu sudah penuh (100%)!"
+		var penuh_semua = (
+			root_node != null and "energi" in root_node and "max_energi" in root_node and root_node.energi >= root_node.max_energi
+			and ("lapar" not in root_node or root_node.lapar >= 99.0)
+			and ("haus" not in root_node or root_node.haus >= 99.0)
+			and ("mood" not in root_node or root_node.mood >= 99.0)
+		)
+		if penuh_semua:
+			lbl_status_tas.text = "Stamina, Kenyang, Segar & Mood sudah penuh semua!"
 			_sfx("res://assets/audio/sfx_fail.wav")
 			return
 		isi_tas[id_item] = qty - 1
-		if root_node != null and root_node.has_method("tambah_energi"):
-			root_node.tambah_energi(int(info["nilai"]))
-		lbl_status_tas.text = "Mantap! Pakai " + info["nama"] + " (+" + str(info["nilai"]) + " Stamina)"
+		if root_node != null:
+			if root_node.has_method("tambah_energi"):
+				root_node.tambah_energi(int(info["nilai"]))
+			if info.has("lapar") and float(info["lapar"]) > 0.0 and root_node.has_method("tambah_lapar"):
+				root_node.tambah_lapar(float(info["lapar"]))
+			if info.has("haus") and float(info["haus"]) > 0.0 and root_node.has_method("tambah_haus"):
+				root_node.tambah_haus(float(info["haus"]))
+			if info.has("mood") and float(info["mood"]) > 0.0 and root_node.has_method("tambah_mood"):
+				root_node.tambah_mood(float(info["mood"]))
+		lbl_status_tas.text = "Mantap! Pakai " + info["nama"] + " (Stamina, Lapar/Haus & Mood pulih!)"
 		_sfx("res://assets/audio/sfx_notif.wav")
 	elif info["jenis"] == "subs":
 		isi_tas[id_item] = qty - 1

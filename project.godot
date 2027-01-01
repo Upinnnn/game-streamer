@@ -17,6 +17,10 @@ boot_splash/bg_color=Color(0.114, 0.129, 0.184, 1)
 boot_splash/image="res://assets/ui/logo_ustudio.png"
 config/icon="res://assets/ui/app_icon_512.png"
 
+[autoload]
+
+AutoUpdater="*res://scripts/core/auto_updater.gd"
+
 [display]
 
 window/stretch/mode="canvas_items"

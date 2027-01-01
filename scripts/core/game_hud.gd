@@ -32,8 +32,14 @@ var uang = 50000
 var subscribers = 0
 var energi = 100
 var max_energi = 100
+var lapar: float = 90.0 # 100 = Kenyang, 0 = Kelaparan
+var haus: float = 90.0  # 100 = Segar, 0 = Kehausan
+var mood: float = 85.0  # 100 = Bahagia, 0 = Bad Mood
+var _kebutuhan_ui_cd: float = 0.0
 var riwayat_transaksi: Array = []
-var keakraban_npc: Dictionary = {"mas_ipit": 0, "rt_joko": 0}
+var keakraban_npc: Dictionary = {
+	"mas_ipit": 0, "rt_joko": 0, "bambang": 0, "dinda": 0, "nisa": 0, "haji_rahman": 0, "dedi": 0
+}
 var daftar_vlog: Array = []
 var total_vlog_upload: int = 0
 var hp_rudi: Node
@@ -58,6 +64,13 @@ var lbl_subs: Label
 var bar_energi: ProgressBar
 var lbl_energi_val: Label
 var fill_energi: StyleBoxFlat
+var bar_lapar: ProgressBar
+var fill_lapar: StyleBoxFlat
+var bar_haus: ProgressBar
+var fill_haus: StyleBoxFlat
+var bar_mood: ProgressBar
+var fill_mood: StyleBoxFlat
+var lbl_mood_ico: Label
 var card_uang: PanelContainer
 var card_subs: PanelContainer
 
@@ -71,15 +84,15 @@ var saklar_ref: Node
 
 const KEYFRAME_LANGIT = [
 	# [jam, sun_color, sun_energy, ambient_color, bg_color, win_color, win_energy]
-	[0.0,  Color(0.28, 0.38, 0.65), 0.22, Color(0.24, 0.30, 0.46), Color(0.06, 0.08, 0.15), Color(0.18, 0.28, 0.54), 0.35],
+	[0.0,  Color(1.00, 0.85, 0.66), 0.46, Color(0.56, 0.52, 0.64), Color(0.08, 0.09, 0.16), Color(0.24, 0.34, 0.58), 0.35],
 	[5.5,  Color(1.00, 0.54, 0.32), 0.38, Color(0.55, 0.36, 0.44), Color(0.18, 0.14, 0.26), Color(1.00, 0.58, 0.34), 1.05],
 	[7.0,  Color(1.00, 0.84, 0.56), 0.85, Color(1.00, 0.91, 0.78), Color(0.36, 0.52, 0.68), Color(1.00, 0.85, 0.58), 1.55],
 	[12.0, Color(1.00, 0.98, 0.93), 1.15, Color(0.96, 0.98, 1.00), Color(0.42, 0.64, 0.84), Color(0.84, 0.94, 1.00), 1.75],
 	[16.0, Color(1.00, 0.78, 0.48), 0.95, Color(1.00, 0.87, 0.72), Color(0.44, 0.50, 0.66), Color(1.00, 0.76, 0.44), 1.60],
 	[17.75,Color(1.00, 0.42, 0.24), 0.72, Color(0.76, 0.40, 0.42), Color(0.34, 0.20, 0.30), Color(1.00, 0.42, 0.22), 1.85],
 	[18.75,Color(0.74, 0.30, 0.48), 0.28, Color(0.30, 0.22, 0.38), Color(0.14, 0.10, 0.22), Color(0.82, 0.34, 0.50), 0.95],
-	[19.5, Color(0.28, 0.38, 0.65), 0.22, Color(0.24, 0.30, 0.46), Color(0.06, 0.08, 0.15), Color(0.18, 0.28, 0.54), 0.35],
-	[24.0, Color(0.28, 0.38, 0.65), 0.22, Color(0.24, 0.30, 0.46), Color(0.06, 0.08, 0.15), Color(0.18, 0.28, 0.54), 0.35]
+	[19.5, Color(1.00, 0.85, 0.66), 0.46, Color(0.56, 0.52, 0.64), Color(0.08, 0.09, 0.16), Color(0.24, 0.34, 0.58), 0.35],
+	[24.0, Color(1.00, 0.85, 0.66), 0.46, Color(0.56, 0.52, 0.64), Color(0.08, 0.09, 0.16), Color(0.24, 0.34, 0.58), 0.35]
 ]
 
 func _ready():
@@ -236,7 +249,7 @@ func _update_siklus_matahari():
 		var azim = lerp(-68.0, 108.0, prog)
 		sun_light.rotation_degrees = Vector3(elev, azim, 0.0)
 	else:
-		sun_light.rotation_degrees = Vector3(-38.0, 35.0, 0.0)
+		sun_light.rotation_degrees = Vector3(-58.0, 32.0, 0.0)
 
 	var lampu_nyala = true
 	if saklar_ref != null and "lampu_nyala" in saklar_ref:
@@ -283,7 +296,10 @@ func _update_siklus_matahari():
 	if world_env != null and world_env.environment != null:
 		world_env.environment.background_color = bg_col
 		world_env.environment.ambient_light_color = a_col
-		if lampu_nyala:
+		if sedang_di_luar:
+			# Di luar rumah: ambient tinggi & merata (gaya Warung Life) agar terang rata tanpa sisi gelap kasar!
+			world_env.environment.ambient_light_energy = lerp(0.72, 0.82, clamp(s_en / 1.15, 0.0, 1.0))
+		elif lampu_nyala:
 			world_env.environment.ambient_light_energy = lerp(0.22, 0.36, clamp(s_en / 1.15, 0.0, 1.0))
 		else:
 			world_env.environment.ambient_light_energy = lerp(0.05, 0.14, clamp(s_en / 1.15, 0.0, 1.0))
@@ -430,6 +446,43 @@ func _buat_hud():
 	lbl_energi_val.add_theme_color_override("font_color", Color(0.88, 0.95, 1.0))
 	energi_row.add_child(lbl_energi_val)
 
+	# Baris Kebutuhan Hidup: Lapar (🍖), Haus (💧), Mood (😊)
+	var needs_row = HBoxContainer.new()
+	needs_row.add_theme_constant_override("separation", 8)
+	vbox_info.add_child(needs_row)
+
+	var _buat_mini_bar = func(ico: String, col: Color) -> Array:
+		var hb = HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 4)
+		needs_row.add_child(hb)
+		var li = Label.new()
+		li.text = ico
+		li.add_theme_font_size_override("font_size", 11)
+		hb.add_child(li)
+		var pb = ProgressBar.new()
+		pb.custom_minimum_size = Vector2(46, 8)
+		pb.max_value = 100.0
+		pb.value = 90.0
+		pb.show_percentage = false
+		pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var bg_n = StyleBoxFlat.new()
+		bg_n.bg_color = Color(1.0, 1.0, 1.0, 0.10)
+		bg_n.set_corner_radius_all(4)
+		pb.add_theme_stylebox_override("background", bg_n)
+		var fl = StyleBoxFlat.new()
+		fl.bg_color = col
+		fl.set_corner_radius_all(4)
+		pb.add_theme_stylebox_override("fill", fl)
+		hb.add_child(pb)
+		return [pb, fl, li]
+
+	var r_lap = _buat_mini_bar.call("🍖", Color(1.0, 0.62, 0.22, 1.0))
+	bar_lapar = r_lap[0]; fill_lapar = r_lap[1]
+	var r_hau = _buat_mini_bar.call("💧", Color(0.24, 0.78, 1.0, 1.0))
+	bar_haus = r_hau[0]; fill_haus = r_hau[1]
+	var r_moo = _buat_mini_bar.call("😊", Color(0.95, 0.42, 0.78, 1.0))
+	bar_mood = r_moo[0]; fill_mood = r_moo[1]; lbl_mood_ico = r_moo[2]
+
 	# Tombol Menu Pause (☰) di pojok kanan kartu profil kiri
 	var btn_menu = Button.new()
 	btn_menu.text = " ☰ "
@@ -531,7 +584,20 @@ func _process(delta):
 	if not waktu_jalan:
 		return
 	var menit_sebelum = waktu_menit
-	waktu_menit += delta * kecepatan_waktu # 1 detik nyata = 1 menit game (24 jam = 24 menit!)
+	var d_menit = delta * kecepatan_waktu
+	waktu_menit += d_menit # 1 detik nyata = 1 menit game (24 jam = 24 menit!)
+
+	# Penurunan alami Lapar, Haus & Mood sangat santai (update UI tiap 0.5 dtk agar hemat CPU/GPU!)
+	lapar = clamp(lapar - d_menit * 0.035, 0.0, 100.0)
+	haus = clamp(haus - d_menit * 0.050, 0.0, 100.0)
+	if lapar < 20.0 or haus < 20.0:
+		mood = clamp(mood - delta * 0.06, 0.0, 100.0)
+	elif lapar >= 60.0 and haus >= 60.0:
+		mood = clamp(mood + delta * 0.05, 0.0, 100.0)
+	_kebutuhan_ui_cd -= delta
+	if _kebutuhan_ui_cd <= 0.0:
+		_kebutuhan_ui_cd = 0.5
+		_update_bar_kebutuhan()
 
 	# Ganti tanggal otomatis saat lewat tengah malam 00:00
 	if waktu_menit >= 1440.0:
@@ -621,6 +687,39 @@ func _update_tampilan():
 		fill_energi.bg_color = Color(0.98, 0.76, 0.24, 1.0)
 	else:
 		fill_energi.bg_color = Color(0.96, 0.30, 0.36, 1.0)
+	_update_bar_kebutuhan()
+
+func _update_bar_kebutuhan():
+	if bar_lapar != null:
+		bar_lapar.value = lapar
+		bar_lapar.tooltip_text = "Kenyang: " + str(int(round(lapar))) + "%"
+		if fill_lapar != null:
+			fill_lapar.bg_color = Color(0.96, 0.28, 0.32, 1.0) if lapar < 25.0 else Color(1.0, 0.62, 0.22, 1.0)
+	if bar_haus != null:
+		bar_haus.value = haus
+		bar_haus.tooltip_text = "Segar: " + str(int(round(haus))) + "%"
+		if fill_haus != null:
+			fill_haus.bg_color = Color(0.96, 0.28, 0.32, 1.0) if haus < 25.0 else Color(0.24, 0.78, 1.0, 1.0)
+	if bar_mood != null:
+		bar_mood.value = mood
+		bar_mood.tooltip_text = "Mood: " + str(int(round(mood))) + "%"
+		if fill_mood != null:
+			fill_mood.bg_color = Color(0.96, 0.28, 0.32, 1.0) if mood < 25.0 else (Color(0.95, 0.42, 0.78, 1.0) if mood < 70.0 else Color(0.32, 0.92, 0.60, 1.0))
+		if lbl_mood_ico != null:
+			lbl_mood_ico.text = "😄" if mood >= 70.0 else ("🙂" if mood >= 40.0 else ("😐" if mood >= 20.0 else "😣"))
+
+func tambah_lapar(jumlah: float):
+	lapar = clamp(lapar + jumlah, 0.0, 100.0)
+	_update_bar_kebutuhan()
+
+func tambah_haus(jumlah: float):
+	haus = clamp(haus + jumlah, 0.0, 100.0)
+	if abs(jumlah) >= 1.0:
+		_update_bar_kebutuhan()
+
+func tambah_mood(jumlah: float):
+	mood = clamp(mood + jumlah, 0.0, 100.0)
+	_update_bar_kebutuhan()
 
 func _munculkan_popup(teks: String, warna: Color, target_card: Control):
 	if target_card == null:
@@ -826,6 +925,9 @@ func simpan_game():
 		"uang": uang,
 		"subscribers": subscribers,
 		"energi": energi,
+		"lapar": lapar,
+		"haus": haus,
+		"mood": mood,
 		"hari": hari,
 		"tanggal": tanggal,
 		"bulan": bulan,
@@ -884,6 +986,9 @@ func muat_game():
 	uang = int(parsed.get("uang", uang))
 	subscribers = int(parsed.get("subscribers", subscribers))
 	energi = clamp(int(parsed.get("energi", energi)), 0, max_energi)
+	lapar = clamp(float(parsed.get("lapar", 90.0)), 0.0, 100.0)
+	haus = clamp(float(parsed.get("haus", 90.0)), 0.0, 100.0)
+	mood = clamp(float(parsed.get("mood", 85.0)), 0.0, 100.0)
 	hari = int(parsed.get("hari", hari))
 	tanggal = int(parsed.get("tanggal", tanggal))
 	bulan = int(parsed.get("bulan", bulan))
@@ -893,7 +998,9 @@ func muat_game():
 	if parsed.has("riwayat_transaksi") and typeof(parsed["riwayat_transaksi"]) == TYPE_ARRAY:
 		riwayat_transaksi = parsed["riwayat_transaksi"]
 	if parsed.has("keakraban_npc") and typeof(parsed["keakraban_npc"]) == TYPE_DICTIONARY:
-		keakraban_npc = {"mas_ipit": int(parsed["keakraban_npc"].get("mas_ipit", 0)), "rt_joko": int(parsed["keakraban_npc"].get("rt_joko", 0))}
+		var kn: Dictionary = parsed["keakraban_npc"]
+		for k_id in ["mas_ipit", "rt_joko", "bambang", "dinda", "nisa", "haji_rahman", "dedi"]:
+			keakraban_npc[k_id] = int(kn.get(k_id, 0))
 	if parsed.has("daftar_vlog") and typeof(parsed["daftar_vlog"]) == TYPE_ARRAY:
 		daftar_vlog = parsed["daftar_vlog"]
 	total_vlog_upload = int(parsed.get("total_vlog_upload", 0))
