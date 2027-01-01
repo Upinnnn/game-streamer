@@ -1,14 +1,8 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/ext_komplek/sprites/pohon_kelapa.png" id="1_tex"]
+[ext_resource type="PackedScene" path="res://assets/ext_komplek/plants_3d/pohon-sawit.glb" id="1_glb"]
 
-[node name="PohonKelapaSprite" type="Node3D"]
+[node name="PohonSawit3D" type="Node3D"]
 
-[node name="Sprite3D" type="Sprite3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 13.5396, 0)
-pixel_size = 0.067488
-billboard = 1
-shaded = true
-double_sided = false
-alpha_cut = 1
-texture = ExtResource("1_tex")
+[node name="Model3D" parent="." instance=ExtResource("1_glb")]
+transform = Transform3D(3.0, 0, 0, 0, 3.0, 0, 0, 0, 3.0, 0, 0, 0)

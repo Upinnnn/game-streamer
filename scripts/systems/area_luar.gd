@@ -22,6 +22,7 @@ var cam_utama: Camera3D
 var cam_luar: Camera3D
 var komplek_luar: Node3D
 var _status_lampu_jalan: int = -1
+var _lampu_terdekat_aktif: Light3D = null
 
 # Titik Interaksi di Luar Rumah
 var pos_pintu_luar: Vector3
@@ -282,10 +283,31 @@ func _ready():
 	sfx.volume_db = -5.0
 	add_child(sfx)
 
-	_bangun_dunia_luar()
 	_buat_kamera_luar()
 	_buat_ui()
 	_set_visibilitas_area(false)
+
+func _pastikan_dunia_luar():
+	if komplek_luar == null:
+		_bangun_dunia_luar()
+
+func prewarm_komplek():
+	_pastikan_dunia_luar()
+	if komplek_luar == null or cam_luar == null:
+		return
+	var was_luar = di_luar_rumah
+	var cam_prev = get_viewport().get_camera_3d()
+	komplek_luar.visible = true
+	cam_luar.global_position = OFFSET_LUAR + Vector3(7.2, 10.2, 11.4)
+	cam_luar.current = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not was_luar:
+		_set_visibilitas_area(false)
+		if cam_prev != null and is_instance_valid(cam_prev):
+			cam_prev.current = true
+		elif cam_utama != null:
+			cam_utama.current = true
 
 func _sfx(path: String):
 	var st = load(path)
@@ -359,6 +381,7 @@ func _bangun_dunia_luar():
 	if n_ipit != null:
 		mas_ipit = n_ipit as Node3D
 		pos_ipit_nyender = mas_ipit.position
+		_optimasi_mesh_karakter(mas_ipit)
 		_pasang_blob_shadow(mas_ipit, 0.85)
 		if not mas_ipit.has_method("play_sprite_anim"):
 			var ap = n_ipit.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -383,6 +406,7 @@ func _bangun_dunia_luar():
 	if n_joko != null:
 		rt_joko = n_joko as Node3D
 		joko_maks_beli_bakso = randi_range(1, 2)
+		_optimasi_mesh_karakter(rt_joko)
 		_pasang_blob_shadow(rt_joko, 0.85)
 		if not rt_joko.has_method("play_sprite_anim"):
 			_terapkan_baju_rt_joko(rt_joko)
@@ -421,7 +445,26 @@ func _bangun_dunia_luar():
 	for child in world.get_children():
 		if child is Light3D and child.name.begins_with("LampuRumah"):
 			child.light_energy = 0.0
+			child.visible = false
+			if child is OmniLight3D:
+				child.omni_range = 10.5
 			lampu_jalan_list.append(child)
+
+func _optimasi_mesh_karakter(karakter: Node3D):
+	# Hapus mesh tak terlihat/mikro (gigi 7k tris, lidah, bulu mata, haircap, jam, alat mungil) agar hemat draw call & skinning!
+	const HAPUS_MESH = {
+		"Teeth": true, "Tongue": true, "Lashes": true, "HairCap": true, "Under": true,
+		"WatchBand": true, "WatchCase": true, "WatchFace": true,
+		"Wrench0": true, "Driver0": true, "Tape0": true, "Tape1": true,
+		"Pliers0": true, "Chisel0": true, "Prop_Money0": true, "Prop_Money1": true,
+		"ApronTie": true, "ApronBow": true, "CuffLeft": true, "CuffRight": true
+	}
+	var semua = karakter.find_children("*", "MeshInstance3D", true, false)
+	for m in semua:
+		if HAPUS_MESH.has(m.name):
+			m.queue_free()
+		else:
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _pasang_blob_shadow(parent_n: Node3D, ukuran: float = 0.85):
 	if parent_n == null or parent_n.get_node_or_null("BlobShadow") != null:
@@ -822,6 +865,7 @@ func _pindah_ke_luar():
 	tw.tween_property(lbl_fade, "theme_override_colors/font_color:a", 1.0, 0.25)
 	await tw.finished
 
+	_pastikan_dunia_luar()
 	di_luar_rumah = true
 	_set_visibilitas_area(true)
 	var rudi = player.get_node_or_null("rudi") as Node3D
@@ -883,6 +927,7 @@ func _pindah_ke_dalam():
 func masuk_mode_luar_instan(pos_target: Vector3, rot_y: float, pos_dalam_kembali: Vector3):
 	if player == null:
 		return
+	_pastikan_dunia_luar()
 	_tutup_toko()
 	pos_dalam_terakhir = pos_dalam_kembali
 	di_luar_rumah = true
@@ -922,6 +967,7 @@ func _set_visibilitas_area(keluar: bool):
 		if root_node.has_method("_update_siklus_matahari"):
 			root_node._update_siklus_matahari()
 	_status_lampu_jalan = -1
+	_lampu_terdekat_aktif = null
 
 func _jeda_waktu_menu():
 	if root_node != null and "waktu_jalan" in root_node:
@@ -1092,8 +1138,8 @@ func _proses_masak_bakso(nm: String, stam: int, dibungkus: bool = false, id_item
 	var y_base = pos_ipit_nyender.y
 	var spd_npc: float = player.kecepatan if (player != null and "kecepatan" in player) else 2.5
 	await _jalan_ipit_ke(Vector3(7.15, y_base, -0.45), spd_npc)
-	await _jalan_ipit_ke(Vector3(7.15, y_base, -2.18), spd_npc)
-	await _jalan_ipit_ke(Vector3(8.65, y_base, -2.18), spd_npc)
+	await _jalan_ipit_ke(Vector3(7.15, y_base, -1.82), spd_npc)
+	await _jalan_ipit_ke(Vector3(8.65, y_base, -1.82), spd_npc)
 	await _putar_ipit_ke(0.0, 0.22)
 
 	# 2. Animasi meracik bakso pakai animasi main HP (Texting.fbx) + loading bar di atas kepala!
@@ -1137,7 +1183,7 @@ func _proses_masak_bakso(nm: String, stam: int, dibungkus: bool = false, id_item
 
 	# 4. Mas Ipit jalan balik ke depan gerobak & nyender santai lagi!
 	_main_anim_ipit("walk")
-	await _jalan_ipit_ke(Vector3(7.15, y_base, -2.18), spd_npc)
+	await _jalan_ipit_ke(Vector3(7.15, y_base, -1.82), spd_npc)
 	await _jalan_ipit_ke(Vector3(7.15, y_base, -0.45), spd_npc)
 	await _jalan_ipit_ke(pos_ipit_nyender, spd_npc)
 	await _putar_ipit_ke(0.0, 0.25)
@@ -1705,8 +1751,8 @@ func _sekuens_joko_beli_bakso():
 
 	_main_anim_ipit("walk")
 	await _jalan_ipit_ke(Vector3(7.15, y_i, -0.45), spd_npc)
-	await _jalan_ipit_ke(Vector3(7.15, y_i, -2.18), spd_npc)
-	await _jalan_ipit_ke(Vector3(8.65, y_i, -2.18), spd_npc)
+	await _jalan_ipit_ke(Vector3(7.15, y_i, -1.82), spd_npc)
+	await _jalan_ipit_ke(Vector3(8.65, y_i, -1.82), spd_npc)
 	await _putar_ipit_ke(0.0, 0.22)
 
 	_main_anim_ipit("masak")
@@ -1740,7 +1786,7 @@ func _sekuens_joko_beli_bakso():
 	_jalan_joko_balik_ke_jalan(y_j, spd_npc)
 
 	_main_anim_ipit("walk")
-	await _jalan_ipit_ke(Vector3(7.15, y_i, -2.18), spd_npc)
+	await _jalan_ipit_ke(Vector3(7.15, y_i, -1.82), spd_npc)
 	await _jalan_ipit_ke(Vector3(7.15, y_i, -0.45), spd_npc)
 	await _jalan_ipit_ke(pos_ipit_nyender, spd_npc)
 	await _putar_ipit_ke(0.0, 0.25)
@@ -1996,17 +2042,34 @@ func _process(delta):
 	if player == null:
 		return
 
-	# Nyalakan lampu rumah otomatis saat sore menjelang malam hingga pagi (17:30 - 06:00)!
+	# Nyalakan HANYA 1 lampu teras terdekat dengan Rudi saat malam (hemat GPU mobile/web: 1 OmniLight vs 6!)
 	if root_node != null and "waktu_menit" in root_node:
 		var jam_f = fmod(root_node.waktu_menit / 60.0, 24.0)
 		var malam = (jam_f >= 17.5 or jam_f < 6.0)
 		var nyala = (malam and di_luar_rumah)
-		var status_baru = 1 if nyala else 0
-		if status_baru != _status_lampu_jalan:
-			_status_lampu_jalan = status_baru
+		if not nyala:
+			if _status_lampu_jalan != 0 or _lampu_terdekat_aktif != null:
+				_status_lampu_jalan = 0
+				_lampu_terdekat_aktif = null
+				for l in lampu_jalan_list:
+					l.visible = false
+					l.light_energy = 0.0
+		else:
+			var terdekat: Light3D = null
+			var min_d := INF
+			var p_pos = player.global_position
 			for l in lampu_jalan_list:
-				l.visible = nyala
-				l.light_energy = 3.2 if nyala else 0.0
+				var d = p_pos.distance_squared_to(l.global_position)
+				if d < min_d:
+					min_d = d
+					terdekat = l
+			if terdekat != _lampu_terdekat_aktif or _status_lampu_jalan != 1:
+				_status_lampu_jalan = 1
+				_lampu_terdekat_aktif = terdekat
+				for l in lampu_jalan_list:
+					var aktif = (l == terdekat)
+					l.visible = aktif
+					l.light_energy = 3.2 if aktif else 0.0
 
 	# Kamera luar mengikuti Rudi secara mulus sepanjang & selebar jalan perumahan!
 	if di_luar_rumah and cam_luar != null and cam_luar.current:
@@ -2049,6 +2112,8 @@ func _process(delta):
 		if di_luar_rumah and not sedang_transisi:
 			if joko_state == "hilang":
 				rt_joko.visible = false
+				if anim_joko != null and anim_joko.is_playing():
+					anim_joko.pause()
 				if bubble_joko != null:
 					bubble_joko.visible = false
 				if bubble_rudi != null and not ipit_mode_ngobrol:

@@ -1,21 +1,15 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/ext_komplek/sprites/pohon_mangga.png" id="1_tex"]
+[ext_resource type="PackedScene" path="res://assets/ext_komplek/plants_3d/ketapang-kencana.glb" id="1_glb"]
 
 [sub_resource type="CylinderShape3D" id="CylBatang"]
 height = 3.5
 radius = 0.42
 
-[node name="PohonManggaSprite" type="Node3D"]
+[node name="PohonKetapang3D" type="Node3D"]
 
-[node name="Sprite3D" type="Sprite3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.4698, 0)
-pixel_size = 0.023264
-billboard = 1
-shaded = true
-double_sided = false
-alpha_cut = 1
-texture = ExtResource("1_tex")
+[node name="Model3D" parent="." instance=ExtResource("1_glb")]
+transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, 0, 0, 0)
 
 [node name="KolisiBatang" type="StaticBody3D" parent="."]
 

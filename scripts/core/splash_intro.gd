@@ -88,15 +88,24 @@ func _buat_dan_jalankan_animasi():
 	tw_in.tween_property(logo_tex, "scale", Vector2(1.0, 1.0), 1.1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw_in.tween_property(bot_v, "modulate:a", 1.0, 0.6).set_delay(0.35)
 
-	# 2. Animasi Progress Bar Loading (0% -> 100%)
-	var tw_bar = create_tween()
-	tw_bar.tween_property(bar, "value", 35.0, 0.65).set_trans(Tween.TRANS_SINE)
-	tw_bar.tween_callback(func(): lbl_load.text = "Menyiapkan Lampu RGB & PC Setup...")
-	tw_bar.tween_property(bar, "value", 72.0, 0.65).set_trans(Tween.TRANS_SINE)
-	tw_bar.tween_callback(func(): lbl_load.text = "Menghubungkan Live Chat Penonton...")
-	tw_bar.tween_property(bar, "value", 100.0, 0.65).set_trans(Tween.TRANS_CUBIC)
-	tw_bar.tween_callback(func(): lbl_load.text = "Siap Dimainkan!")
-	await tw_bar.finished
+	# 2. Loading 2 Tahap Nyata (Tahap 1: Kamar Rudi -> Tahap 2: Pre-warm Komplek Luar & Shader)
+	lbl_load.text = "Tahap 1/2: Memuat Studio & Kamar Rudi..."
+	var tw_bar1 = create_tween()
+	tw_bar1.tween_property(bar, "value", 45.0, 0.55).set_trans(Tween.TRANS_SINE)
+	await tw_bar1.finished
+
+	lbl_load.text = "Tahap 2/2: Menyiapkan Komplek Luar & Warga..."
+	await get_tree().process_frame
+	var al = root_node.get_node_or_null("AreaLuar") if root_node != null else null
+	if al != null and al.has_method("prewarm_komplek"):
+		await al.prewarm_komplek()
+
+	var tw_bar2 = create_tween()
+	tw_bar2.tween_property(bar, "value", 85.0, 0.35).set_trans(Tween.TRANS_SINE)
+	tw_bar2.tween_callback(func(): lbl_load.text = "Menghubungkan Live Chat Penonton...")
+	tw_bar2.tween_property(bar, "value", 100.0, 0.35).set_trans(Tween.TRANS_CUBIC)
+	tw_bar2.tween_callback(func(): lbl_load.text = "Siap Dimainkan!")
+	await tw_bar2.finished
 
 	await get_tree().create_timer(0.35).timeout
 

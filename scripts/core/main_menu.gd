@@ -672,20 +672,24 @@ func _terapkan_pengaturan():
 	if fps_layer != null:
 		fps_layer.visible = tampil_fps
 
-	# Terapkan Kualitas Grafik (Resolusi 3D, Anti-Aliasing MSAA, & Bayangan)
+	# Terapkan Kualitas Grafik (Resolusi 3D, Anti-Aliasing MSAA, & LOD)
 	var vp = get_viewport()
 	if vp != null:
 		if OS.has_feature("android") or OS.has_feature("web"):
 			if grafik_level == 0:
 				vp.scaling_3d_scale = 0.65
 				vp.msaa_3d = Viewport.MSAA_DISABLED
+				vp.mesh_lod_threshold = 8.0
 			elif grafik_level == 1:
 				vp.scaling_3d_scale = 0.78
 				vp.msaa_3d = Viewport.MSAA_DISABLED
+				vp.mesh_lod_threshold = 6.0
 			else:
 				vp.scaling_3d_scale = 0.88
 				vp.msaa_3d = Viewport.MSAA_2X
+				vp.mesh_lod_threshold = 4.0
 		else:
+			vp.mesh_lod_threshold = 1.0
 			if grafik_level == 0:
 				vp.scaling_3d_scale = 0.72
 				vp.msaa_3d = Viewport.MSAA_DISABLED

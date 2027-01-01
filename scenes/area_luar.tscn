@@ -1,16 +1,19 @@
 [gd_scene format=3 uid="uid://bo4d7ie76m6fc"]
 
 [ext_resource type="PackedScene" path="res://assets/ext_komplek/pohon_mangga_sprite.tscn" id="15_lk0eo"]
-[ext_resource type="PackedScene" path="res://assets/ext_komplek/gerobak_bakso_sprite.tscn" id="ScBakso"]
+[ext_resource type="PackedScene" path="res://assets/ext_komplek/gerobak_bakso_mie.glb" id="ScBakso"]
 [ext_resource type="PackedScene" uid="uid://dfqsj8gdlnefa" path="res://assets/ext_komplek/rumah_kampung_hijau.glb" id="ScKampungHijau"]
 [ext_resource type="PackedScene" path="res://assets/ext_komplek/pohon_kelapa_sprite.tscn" id="ScKelapa"]
 [ext_resource type="PackedScene" path="res://assets/ext_komplek/pohon_mangga_detail.tscn" id="ScMangga"]
 [ext_resource type="PackedScene" path="res://assets/characters/mas_ipit_udin.glb" id="ScMasIpit"]
 [ext_resource type="PackedScene" path="res://assets/characters/rt_joko_batik.glb" id="ScRtJoko"]
-[ext_resource type="PackedScene" uid="uid://dde835535l1ed" path="res://assets/ext_komplek/scoopy.glb" id="ScMotor"]
+[ext_resource type="PackedScene" path="res://assets/ext_komplek/sepeda_balap.glb" id="ScMotor"]
 [ext_resource type="PackedScene" uid="uid://xinq8swkryxd" path="res://assets/ext_komplek/pagar_komplek.glb" id="ScPagar"]
 [ext_resource type="PackedScene" path="res://assets/ext_komplek/pohon_pisang_sprite.tscn" id="ScPisang"]
-[ext_resource type="PackedScene" path="res://assets/ext_komplek/pot_semak_sprite.tscn" id="ScPot"]
+[ext_resource type="PackedScene" path="res://assets/ext_komplek/pot_bugenvil_sprite.tscn" id="ScPot"]
+[ext_resource type="PackedScene" path="res://assets/ext_komplek/pot_lidah_mertua_sprite.tscn" id="ScLidahMertua"]
+[ext_resource type="PackedScene" path="res://assets/ext_komplek/pot_paku_hias_sprite.tscn" id="ScPakuHias"]
+[ext_resource type="PackedScene" path="res://assets/ext_komplek/pohon_pepaya_sprite.tscn" id="ScPepaya"]
 [ext_resource type="PackedScene" uid="uid://eu61xs7fs4ow" path="res://assets/ext_komplek/rumah_rudi.glb" id="ScRumah"]
 [ext_resource type="PackedScene" uid="uid://blvcmrt1e13dk" path="res://assets/ext_komplek/rumah_salmon.glb" id="ScSalmon"]
 [ext_resource type="PackedScene" uid="uid://dcgoqunbq4ga8" path="res://assets/ext_komplek/rumah_semen_abu.glb" id="ScSemenAbu"]
@@ -123,16 +126,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.2, 0, -2.55)
 [node name="PotSemak1" parent="." unique_id=1234115131 instance=ExtResource("ScPot")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.8, 0.1, -2.02)
 
-[node name="PotSemak2" parent="." unique_id=186173040 instance=ExtResource("ScPot")]
+[node name="PotSemak2" parent="." unique_id=186173040 instance=ExtResource("ScLidahMertua")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, 0.1, -2.02)
 
 [node name="PotSemak3" parent="." unique_id=754261926 instance=ExtResource("ScPot")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0.1, -2.02)
 
-[node name="PotSemak4" parent="." unique_id=113405639 instance=ExtResource("ScPot")]
+[node name="PotSemak4" parent="." unique_id=113405639 instance=ExtResource("ScPakuHias")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 0.1, -2.02)
 
-[node name="PotSemak5" parent="." unique_id=1288183720 instance=ExtResource("ScPot")]
+[node name="PotSemak5" parent="." unique_id=1288183720 instance=ExtResource("ScLidahMertua")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.6, 0.1, -2.02)
 
 [node name="Pohon1" parent="." unique_id=1248378993 instance=ExtResource("ScKelapa")]
@@ -141,17 +144,17 @@ transform = Transform3D(0.28, 0, 0.11, 0, 0.3, 0, -0.11, 0, 0.28, -16.8, 0, -4.8
 [node name="Pohon2" parent="." unique_id=839639065 instance=ExtResource("ScPisang")]
 transform = Transform3D(0.27, 0, 0, 0, 0.27, 0, 0, 0, 0.27, -4.8, 0, -4.8)
 
-[node name="Pohon3" parent="." unique_id=660401488 instance=ExtResource("ScPisang")]
+[node name="Pohon3" parent="." unique_id=660401488 instance=ExtResource("ScPepaya")]
 transform = Transform3D(-0.14, 0, 0.24, 0, 0.28, 0, -0.24, 0, -0.14, 5.6, 0, -4.8)
 
 [node name="Pohon4" parent="." unique_id=131173695 instance=ExtResource("ScKelapa")]
 transform = Transform3D(-0.22, 0, 0.18, 0, 0.28, 0, -0.18, 0, -0.22, 16.8, 0, -4.8)
 
-[node name="PohonDepanKanan" parent="." unique_id=618395735 instance=ExtResource("ScMangga")]
+[node name="PohonDepanKanan" parent="." unique_id=618395735 instance=ExtResource("15_lk0eo")]
 transform = Transform3D(-0.32, 0, 0.68, 0, 0.75, 0, -0.68, 0, -0.32, 13.5, 0, 11.852931)
 
 [node name="MotorMerah" parent="." unique_id=1935249338 instance=ExtResource("ScMotor")]
-transform = Transform3D(2.250028, 0, 0, 0, 2.25, 0, 0, 0, 2.250028, -13.176099, 0.895, -1.3695383)
+transform = Transform3D(1.4, 0, 0, 0, 1.4, 0, 0, 0, 1.4, -13.18, 0.12, -1.37)
 
 [node name="KolisiScoopy" type="StaticBody3D" parent="MotorMerah" unique_id=290200483]
 
@@ -191,13 +194,13 @@ material = SubResource("MatTanahKebun")
 [node name="KebunManggaSampingKiri1" parent="." unique_id=852516013 instance=ExtResource("ScMangga")]
 transform = Transform3D(0.84, 0, 0.15, 0, 0.85, 0, -0.15, 0, 0.84, -20.5, 0, -5.2)
 
-[node name="KebunManggaSampingKiri2" parent="." unique_id=61212068 instance=ExtResource("ScMangga")]
+[node name="KebunManggaSampingKiri2" parent="." unique_id=61212068 instance=ExtResource("15_lk0eo")]
 transform = Transform3D(-0.55, 0, 0.65, 0, 0.86, 0, -0.65, 0, -0.55, -26.5, 0, -4.8)
 
 [node name="KebunManggaSampingKiri3" parent="." unique_id=1133711655 instance=ExtResource("ScMangga")]
 transform = Transform3D(0.42, 0, -0.74, 0, 0.84, 0, 0.74, 0, 0.42, -32.5, 0, -5.5)
 
-[node name="KebunManggaSampingKiri4" parent="." unique_id=539284931 instance=ExtResource("ScMangga")]
+[node name="KebunManggaSampingKiri4" parent="." unique_id=539284931 instance=ExtResource("15_lk0eo")]
 transform = Transform3D(-0.72, 0, -0.45, 0, 0.85, 0, 0.45, 0, -0.72, -23.5, 0, -8.8)
 
 [node name="KebunManggaSampingKiri5" parent="." unique_id=1174804161 instance=ExtResource("ScMangga")]
@@ -206,13 +209,13 @@ transform = Transform3D(0.68, 0, 0.5, 0, 0.85, 0, -0.5, 0, 0.68, -29.8, 0, -8.5)
 [node name="KebunManggaSampingKanan1" parent="." unique_id=736910589 instance=ExtResource("ScMangga")]
 transform = Transform3D(-0.35, 0, 0.78, 0, 0.86, 0, -0.78, 0, -0.35, 20.5, 0, -5.2)
 
-[node name="KebunManggaSampingKanan2" parent="." unique_id=152758483 instance=ExtResource("ScMangga")]
+[node name="KebunManggaSampingKanan2" parent="." unique_id=152758483 instance=ExtResource("15_lk0eo")]
 transform = Transform3D(0.75, 0, -0.38, 0, 0.84, 0, 0.38, 0, 0.75, 26.5, 0, -4.8)
 
 [node name="KebunManggaSampingKanan3" parent="." unique_id=1755140936 instance=ExtResource("ScMangga")]
 transform = Transform3D(-0.62, 0, -0.58, 0, 0.85, 0, 0.58, 0, -0.62, 32.5, 0, -5.5)
 
-[node name="KebunManggaSampingKanan4" parent="." unique_id=1671991163 instance=ExtResource("ScMangga")]
+[node name="KebunManggaSampingKanan4" parent="." unique_id=1671991163 instance=ExtResource("15_lk0eo")]
 transform = Transform3D(0.52, 0, 0.68, 0, 0.85, 0, -0.68, 0, 0.52, 23.5, 0, -8.8)
 
 [node name="KebunManggaSampingKanan5" parent="." unique_id=831967393 instance=ExtResource("ScMangga")]
@@ -221,10 +224,10 @@ transform = Transform3D(-0.8, 0, 0.25, 0, 0.84, 0, -0.25, 0, -0.8, 29.8, 0, -8.5
 [node name="PotExtKiri" parent="." unique_id=2069643957 instance=ExtResource("ScPot")]
 transform = Transform3D(1.3, 0, 0, 0, 1.2, 0, 0, 0, 1.3, -22.5, 0.1, -2.1)
 
-[node name="PotExtKiri2" parent="." unique_id=152329560 instance=ExtResource("ScPot")]
+[node name="PotExtKiri2" parent="." unique_id=152329560 instance=ExtResource("ScLidahMertua")]
 transform = Transform3D(1.3, 0, 0, 0, 1.2, 0, 0, 0, 1.3, -28.5, 0.1, -2.1)
 
-[node name="PotExtKanan" parent="." unique_id=956126679 instance=ExtResource("ScPot")]
+[node name="PotExtKanan" parent="." unique_id=956126679 instance=ExtResource("ScPakuHias")]
 transform = Transform3D(1.3, 0, 0, 0, 1.2, 0, 0, 0, 1.3, 22.5, 0.1, -2.1)
 
 [node name="PotExtKanan2" parent="." unique_id=1916473412 instance=ExtResource("ScPot")]
@@ -259,31 +262,31 @@ material = SubResource("MatTanahKebun")
 [node name="KebunPisang1" parent="." unique_id=1605634152 instance=ExtResource("ScPisang")]
 transform = Transform3D(0.32, 0, 0.08, 0, 0.33, 0, -0.08, 0, 0.32, -26, 0, -13.5)
 
-[node name="KebunPisang2" parent="." unique_id=1572736599 instance=ExtResource("ScPisang")]
+[node name="KebunPisang2" parent="." unique_id=1572736599 instance=ExtResource("ScPepaya")]
 transform = Transform3D(-0.22, 0, 0.24, 0, 0.31, 0, -0.24, 0, -0.22, -16, 0, -14.5)
 
 [node name="KebunPisang3" parent="." unique_id=829016676 instance=ExtResource("ScPisang")]
 transform = Transform3D(0.28, 0, -0.14, 0, 0.32, 0, 0.14, 0, 0.28, -5.5, 0, -14.2)
 
-[node name="KebunPisang4" parent="." unique_id=1277507069 instance=ExtResource("ScPisang")]
+[node name="KebunPisang4" parent="." unique_id=1277507069 instance=ExtResource("ScPepaya")]
 transform = Transform3D(-0.28, 0, -0.1, 0, 0.3, 0, 0.1, 0, -0.28, 6.5, 0, -14.5)
 
 [node name="KebunPisang5" parent="." unique_id=1357043082 instance=ExtResource("ScPisang")]
 transform = Transform3D(0.26, 0, 0.18, 0, 0.32, 0, -0.18, 0, 0.26, 17.5, 0, -14)
 
-[node name="KebunPisang6" parent="." unique_id=2119766558 instance=ExtResource("ScPisang")]
+[node name="KebunPisang6" parent="." unique_id=2119766558 instance=ExtResource("ScPepaya")]
 transform = Transform3D(-0.18, 0, 0.26, 0, 0.31, 0, -0.26, 0, -0.18, 27.5, 0, -13.8)
 
 [node name="KebunMangga1" parent="." unique_id=1564505118 instance=ExtResource("ScMangga")]
 transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, -21, 0, -18.5)
 
-[node name="KebunMangga2" parent="." unique_id=1031002717 instance=ExtResource("ScMangga")]
+[node name="KebunMangga2" parent="." unique_id=1031002717 instance=ExtResource("15_lk0eo")]
 transform = Transform3D(-0.42, 0, 0.78, 0, 0.88, 0, -0.78, 0, -0.42, -10, 0, -17.5)
 
 [node name="KebunMangga3" parent="." unique_id=552159593 instance=ExtResource("ScMangga")]
 transform = Transform3D(0.65, 0, -0.58, 0, 0.86, 0, 0.58, 0, 0.65, 2, 0, -18.8)
 
-[node name="KebunMangga4" parent="." unique_id=704945678 instance=ExtResource("ScMangga")]
+[node name="KebunMangga4" parent="." unique_id=704945678 instance=ExtResource("15_lk0eo")]
 transform = Transform3D(-0.7, 0, -0.48, 0, 0.85, 0, 0.48, 0, -0.7, 13, 0, -17.8)
 
 [node name="KebunMangga5" parent="." unique_id=1975213770 instance=ExtResource("ScMangga")]
@@ -310,19 +313,19 @@ transform = Transform3D(-0.2, 0, 0.26, 0, 0.34, 0, -0.26, 0, -0.2, 32, 0, -20.5)
 [node name="SemakKebun1" parent="." unique_id=116440333 instance=ExtResource("ScPot")]
 transform = Transform3D(1.4, 0, 0, 0, 1.3, 0, 0, 0, 1.4, -20, 0.12, -14.8)
 
-[node name="SemakKebun2" parent="." unique_id=846544758 instance=ExtResource("ScPot")]
+[node name="SemakKebun2" parent="." unique_id=846544758 instance=ExtResource("ScLidahMertua")]
 transform = Transform3D(1.4, 0, 0, 0, 1.3, 0, 0, 0, 1.4, -15, 0.12, -14.8)
 
-[node name="SemakKebun3" parent="." unique_id=1998835394 instance=ExtResource("ScPot")]
+[node name="SemakKebun3" parent="." unique_id=1998835394 instance=ExtResource("ScPakuHias")]
 transform = Transform3D(1.4, 0, 0, 0, 1.3, 0, 0, 0, 1.4, -3, 0.12, -14.8)
 
 [node name="SemakKebun4" parent="." unique_id=181816509 instance=ExtResource("ScPot")]
 transform = Transform3D(1.4, 0, 0, 0, 1.3, 0, 0, 0, 1.4, 2, 0.12, -14.8)
 
-[node name="SemakKebun5" parent="." unique_id=986957207 instance=ExtResource("ScPot")]
+[node name="SemakKebun5" parent="." unique_id=986957207 instance=ExtResource("ScLidahMertua")]
 transform = Transform3D(1.4, 0, 0, 0, 1.3, 0, 0, 0, 1.4, 13, 0.12, -14.8)
 
-[node name="SemakKebun6" parent="." unique_id=300685670 instance=ExtResource("ScPot")]
+[node name="SemakKebun6" parent="." unique_id=300685670 instance=ExtResource("ScPakuHias")]
 transform = Transform3D(1.4, 0, 0, 0, 1.3, 0, 0, 0, 1.4, 18, 0.12, -14.8)
 
 [node name="RumahSeberangKiri" parent="." unique_id=1431457491 instance=ExtResource("ScKampungHijau")]
@@ -340,7 +343,7 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 19.2, 0, 14.78119)
 [node name="PisangSeberang1" parent="." unique_id=2108776974 instance=ExtResource("ScPisang")]
 transform = Transform3D(0.28, 0, 0.08, 0, 0.28, 0, -0.08, 0, 0.28, -0.2, 0, 13.8)
 
-[node name="PisangSeberang2" parent="." unique_id=1395214978 instance=ExtResource("ScPisang")]
+[node name="PisangSeberang2" parent="." unique_id=1395214978 instance=ExtResource("ScPepaya")]
 transform = Transform3D(-0.22, 0, 0.18, 0, 0.28, 0, -0.18, 0, -0.22, 12.6, 0, 14.2)
 
 [node name="LampuRumah1" type="OmniLight3D" parent="." unique_id=588506672]

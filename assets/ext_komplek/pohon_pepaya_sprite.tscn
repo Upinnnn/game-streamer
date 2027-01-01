@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/ext_komplek/plants_3d/pohon-pepaya.glb" id="1_glb"]
+
+[node name="PohonPepaya3D" type="Node3D"]
+
+[node name="Model3D" parent="." instance=ExtResource("1_glb")]
+transform = Transform3D(3.2, 0, 0, 0, 3.2, 0, 0, 0, 3.2, 0, 0, 0)
