@@ -632,6 +632,7 @@ func _bangun_dunia_luar():
 		_main_anim_joko("walk")
 	_siapkan_warga_komplek(world)
 	_siapkan_ojol_dedi(world)
+	_haluskan_visual_komplek(world)
 	mobil_lewat = world.get_node_or_null("MobilPutih") as Node3D
 
 	# Matikan 6 OmniLight3D berat (0 lampu dinamis malam!) & ganti dengan 6 glow cahaya hangat statis di jalan (additive unshaded)
@@ -717,6 +718,64 @@ func _pasang_blob_shadow(parent_n: Node3D, ukuran: float = 0.85):
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = Vector3(0.0, 0.02, 0.0)
 	parent_n.add_child(mi)
+
+func _haluskan_visual_komplek(world: Node3D):
+	if world == null:
+		return
+	# 1. Haluskan material bangunan/pagar/prop (Anisotropic + matte hangat + lepas normal map kasar)
+	for m in world.find_children("*", "MeshInstance3D", true, false):
+		if m.name == "BlobShadow" or m.name.begins_with("Glow") or m.name.begins_with("AoStrip"):
+			continue
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if m.mesh != null:
+			for si in range(m.mesh.get_surface_count()):
+				var mat = m.get_active_material(si)
+				if mat is StandardMaterial3D:
+					mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+					mat.normal_enabled = false
+					mat.roughness = max(mat.roughness, 0.78)
+					mat.metallic = min(mat.metallic, 0.12)
+
+	# 2. Tambah 2 strip Ambient Occlusion (AO) lembut di sepanjang pertemuan tembok/pagar dengan jalan (0 shadow real-time!)
+	var grad := Gradient.new()
+	grad.colors = PackedColorArray([Color(0.06, 0.05, 0.10, 0.34), Color(0.06, 0.05, 0.10, 0.12), Color(0.06, 0.05, 0.10, 0.0)])
+	grad.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	var gtex := GradientTexture2D.new()
+	gtex.gradient = grad
+	gtex.fill = GradientTexture2D.FILL_LINEAR
+	gtex.fill_from = Vector2(0.5, 0.0)
+	gtex.fill_to = Vector2(0.5, 1.0)
+	gtex.width = 16
+	gtex.height = 64
+	var mat_ao := StandardMaterial3D.new()
+	mat_ao.albedo_texture = gtex
+	mat_ao.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat_ao.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat_ao.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mat_ao.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	for cfg_ao in [
+		["AoStripAtas", Vector3(0.0, 0.126, -1.85), 0.0],
+		["AoStripBawah", Vector3(0.0, 0.126, 10.05), PI]
+	]:
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(52.0, 1.45)
+		var mi := MeshInstance3D.new()
+		mi.name = cfg_ao[0]
+		mi.mesh = pm
+		mi.material_override = mat_ao
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = cfg_ao[1]
+		mi.rotation.y = cfg_ao[2]
+		world.add_child(mi)
+
+	# 3. Tambah bayangan kontak lembut (blob shadow) di bawah Gerobak Bakso & Sepeda Balap
+	var grb = world.get_node_or_null("GerobakBakso") as Node3D
+	if grb != null:
+		_pasang_blob_shadow(grb, 2.05)
+	var mtr = world.get_node_or_null("MotorMerah") as Node3D
+	if mtr != null:
+		_pasang_blob_shadow(mtr, 1.35)
 
 func _pasang_kolisi_npc(parent_n: Node3D, radius: float = 0.25, tinggi: float = 1.5) -> CollisionShape3D:
 	if parent_n == null:
@@ -1519,7 +1578,7 @@ func _update_ojol_dedi(delta: float):
 func _buat_kamera_luar():
 	cam_luar = Camera3D.new()
 	cam_luar.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam_luar.size = 11.5
+	cam_luar.size = 9.0
 	cam_luar.rotation_degrees = Vector3(-34.0, 32.0, 0.0)
 	add_child(cam_luar)
 
