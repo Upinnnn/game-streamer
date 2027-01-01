@@ -2,7 +2,7 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bkuytq7djh3m8"
+uid="uid://dfqr43hniie2k"
 path="res://.godot/imported/rt_joko_batik_3.jpg-8fe64657ca88236c48517464c68b9efc.ctex"
 metadata={
 "vram_texture": false
@@ -42,5 +42,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=256
+process/size_limit=0
 detect_3d/compress_to=1

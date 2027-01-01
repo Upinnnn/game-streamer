@@ -2621,23 +2621,8 @@ func _buka_bakso():
 			_pilih_cara_beli_bakso(nm, hrg, stam, id_item, ikon_path)
 		, ikon_path)
 
-func _terapkan_baju_rt_joko(n_joko: Node3D):
-	var tex_rapi = load("res://assets/characters/rt_joko_outfit_rapi.jpg") as Texture2D
-	if tex_rapi == null:
-		return
-	var mesh_look = n_joko.find_child("avaturn_look_0", true, false) as MeshInstance3D
-	if mesh_look != null and mesh_look.mesh != null:
-		for s_idx in range(mesh_look.mesh.get_surface_count()):
-			var mat_orig = mesh_look.get_active_material(s_idx)
-			var mat_baru = StandardMaterial3D.new()
-			if mat_orig is BaseMaterial3D:
-				mat_baru = mat_orig.duplicate() as StandardMaterial3D
-			mat_baru.albedo_texture = tex_rapi
-			mat_baru.albedo_color = Color(1.0, 1.0, 1.0)
-			mat_baru.normal_enabled = false
-			mat_baru.roughness = 0.86
-			mat_baru.metallic = 0.0
-			mesh_look.set_surface_override_material(s_idx, mat_baru)
+func _terapkan_baju_rt_joko(_n_joko: Node3D):
+	pass
 
 func _main_anim_joko(mode: String):
 	if rt_joko != null and rt_joko.has_method("play_sprite_anim"):

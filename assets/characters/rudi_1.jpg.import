@@ -2,22 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://chjnt2o0ofgkm"
-path.s3tc="res://.godot/imported/rudi_1.jpg-1167ba91109eccb12dc841dc3de31d1b.s3tc.ctex"
-path.etc2="res://.godot/imported/rudi_1.jpg-1167ba91109eccb12dc841dc3de31d1b.etc2.ctex"
+uid="uid://c8o0pcjutvhda"
+path="res://.godot/imported/rudi_1.jpg-1167ba91109eccb12dc841dc3de31d1b.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
+}
+generator_parameters={
+"md5": "1a32b239f005a5c5ae1a00b82cae134b"
 }
 
 [deps]
 
 source_file="res://assets/characters/rudi_1.jpg"
-dest_files=["res://.godot/imported/rudi_1.jpg-1167ba91109eccb12dc841dc3de31d1b.s3tc.ctex", "res://.godot/imported/rudi_1.jpg-1167ba91109eccb12dc841dc3de31d1b.etc2.ctex"]
+dest_files=["res://.godot/imported/rudi_1.jpg-1167ba91109eccb12dc841dc3de31d1b.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,4 +43,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1
