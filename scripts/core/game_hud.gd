@@ -304,18 +304,16 @@ func _update_siklus_matahari():
 		else:
 			world_env.environment.ambient_light_energy = lerp(0.05, 0.14, clamp(s_en / 1.15, 0.0, 1.0))
 
-func _buat_glass_style(accent_left: Color = Color(0, 0, 0, 0)) -> StyleBoxFlat:
+func _buat_glass_style(bg_col: Color = Color(1.0, 0.992, 0.949, 1.0)) -> StyleBoxFlat:
+	# Gaya Komik Pop-Art: kertas krem/warna cerah + garis tinta hitam 3px + bayangan komik 4x4 tegas!
 	var s = StyleBoxFlat.new()
-	s.bg_color = Color(0.06, 0.07, 0.11, 0.88)
-	s.border_color = Color(1.0, 1.0, 1.0, 0.13)
-	s.set_border_width_all(1)
-	if accent_left.a > 0.0:
-		s.border_width_left = 4
-		s.border_color = accent_left
+	s.bg_color = bg_col
+	s.border_color = Color(0.08, 0.08, 0.10, 1.0)
+	s.set_border_width_all(3)
 	s.set_corner_radius_all(14)
-	s.shadow_color = Color(0, 0, 0, 0.38)
-	s.shadow_size = 10
-	s.shadow_offset = Vector2(0, 4)
+	s.shadow_color = Color(0.08, 0.08, 0.10, 1.0)
+	s.shadow_size = 1
+	s.shadow_offset = Vector2(4, 4)
 	s.content_margin_left = 14
 	s.content_margin_right = 16
 	s.content_margin_top = 10
@@ -339,15 +337,18 @@ func _buat_hud():
 	hbox_kiri.add_theme_constant_override("separation", 14)
 	card_kiri.add_child(hbox_kiri)
 
-	# Avatar Badge modern "R" dengan aksen ungu-neon
+	# Avatar Badge Komik "R" merah coral + garis tinta hitam
 	var avatar_box = PanelContainer.new()
 	avatar_box.custom_minimum_size = Vector2(48, 48)
 	avatar_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var av_style = StyleBoxFlat.new()
-	av_style.bg_color = Color(0.48, 0.24, 0.92, 1.0)
-	av_style.border_color = Color(0.32, 0.88, 1.0, 0.9)
-	av_style.set_border_width_all(2)
+	av_style.bg_color = Color(1.0, 0.35, 0.37, 1.0)
+	av_style.border_color = Color(0.08, 0.08, 0.10, 1.0)
+	av_style.set_border_width_all(3)
 	av_style.set_corner_radius_all(12)
+	av_style.shadow_color = Color(0.08, 0.08, 0.10, 1.0)
+	av_style.shadow_size = 1
+	av_style.shadow_offset = Vector2(3, 3)
 	avatar_box.add_theme_stylebox_override("panel", av_style)
 	hbox_kiri.add_child(avatar_box)
 
@@ -357,6 +358,8 @@ func _buat_hud():
 	lbl_av.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl_av.add_theme_font_size_override("font_size", 24)
 	lbl_av.add_theme_color_override("font_color", Color(1, 1, 1))
+	lbl_av.add_theme_color_override("font_outline_color", Color(0.08, 0.08, 0.10))
+	lbl_av.add_theme_constant_override("outline_size", 4)
 	avatar_box.add_child(lbl_av)
 
 	# Info kanan avatar (Nama + Hari + Energy Bar)
@@ -365,21 +368,21 @@ func _buat_hud():
 	hbox_kiri.add_child(vbox_info)
 
 	var top_row = HBoxContainer.new()
-	top_row.add_theme_constant_override("separation", 10)
+	top_row.add_theme_constant_override("separation", 8)
 	vbox_info.add_child(top_row)
 
 	var lbl_nama = Label.new()
 	lbl_nama.text = "RUDI LIVE"
 	lbl_nama.add_theme_font_size_override("font_size", 15)
-	lbl_nama.add_theme_color_override("font_color", Color(0.96, 0.97, 1.0))
+	lbl_nama.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	top_row.add_child(lbl_nama)
 
-	# Pill kecil "DAY 1"
+	# Pill Hari (Kuning Komik + tinta hitam)
 	var day_pill = PanelContainer.new()
 	var day_style = StyleBoxFlat.new()
-	day_style.bg_color = Color(1.0, 0.78, 0.25, 0.18)
-	day_style.border_color = Color(1.0, 0.82, 0.35, 0.65)
-	day_style.set_border_width_all(1)
+	day_style.bg_color = Color(1.0, 0.85, 0.24, 1.0)
+	day_style.border_color = Color(0.08, 0.08, 0.10, 1.0)
+	day_style.set_border_width_all(2)
 	day_style.set_corner_radius_all(6)
 	day_style.content_margin_left = 8
 	day_style.content_margin_right = 8
@@ -390,15 +393,15 @@ func _buat_hud():
 
 	lbl_hari = Label.new()
 	lbl_hari.add_theme_font_size_override("font_size", 12)
-	lbl_hari.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
+	lbl_hari.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	day_pill.add_child(lbl_hari)
 
-	# Pill Jam Digital di HUD (biru cyan)
+	# Pill Jam Digital di HUD (Biru Cyan Komik + tinta hitam)
 	var clock_pill = PanelContainer.new()
 	var clock_style = StyleBoxFlat.new()
-	clock_style.bg_color = Color(0.18, 0.72, 1.0, 0.18)
-	clock_style.border_color = Color(0.32, 0.85, 1.0, 0.75)
-	clock_style.set_border_width_all(1)
+	clock_style.bg_color = Color(0.22, 0.74, 0.97, 1.0)
+	clock_style.border_color = Color(0.08, 0.08, 0.10, 1.0)
+	clock_style.set_border_width_all(2)
 	clock_style.set_corner_radius_all(6)
 	clock_style.content_margin_left = 8
 	clock_style.content_margin_right = 8
@@ -409,7 +412,7 @@ func _buat_hud():
 
 	lbl_jam = Label.new()
 	lbl_jam.add_theme_font_size_override("font_size", 12)
-	lbl_jam.add_theme_color_override("font_color", Color(0.55, 0.94, 1.0))
+	lbl_jam.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	clock_pill.add_child(lbl_jam)
 
 	# Baris Energi
@@ -420,30 +423,34 @@ func _buat_hud():
 	var lbl_e_tag = Label.new()
 	lbl_e_tag.text = "STAMINA"
 	lbl_e_tag.add_theme_font_size_override("font_size", 11)
-	lbl_e_tag.add_theme_color_override("font_color", Color(0.62, 0.68, 0.78))
+	lbl_e_tag.add_theme_color_override("font_color", Color(0.12, 0.12, 0.16))
 	energi_row.add_child(lbl_e_tag)
 
 	bar_energi = ProgressBar.new()
-	bar_energi.custom_minimum_size = Vector2(130, 10)
+	bar_energi.custom_minimum_size = Vector2(130, 12)
 	bar_energi.max_value = max_energi
 	bar_energi.value = energi
 	bar_energi.show_percentage = false
 	bar_energi.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 	var bg_bar = StyleBoxFlat.new()
-	bg_bar.bg_color = Color(1.0, 1.0, 1.0, 0.10)
-	bg_bar.set_corner_radius_all(5)
+	bg_bar.bg_color = Color(0.90, 0.91, 0.93, 1.0)
+	bg_bar.border_color = Color(0.08, 0.08, 0.10, 1.0)
+	bg_bar.set_border_width_all(2)
+	bg_bar.set_corner_radius_all(6)
 	bar_energi.add_theme_stylebox_override("background", bg_bar)
 
 	fill_energi = StyleBoxFlat.new()
-	fill_energi.bg_color = Color(0.22, 0.90, 0.60, 1.0)
-	fill_energi.set_corner_radius_all(5)
+	fill_energi.bg_color = Color(0.13, 0.77, 0.37, 1.0)
+	fill_energi.border_color = Color(0.08, 0.08, 0.10, 1.0)
+	fill_energi.set_border_width_all(2)
+	fill_energi.set_corner_radius_all(6)
 	bar_energi.add_theme_stylebox_override("fill", fill_energi)
 	energi_row.add_child(bar_energi)
 
 	lbl_energi_val = Label.new()
 	lbl_energi_val.add_theme_font_size_override("font_size", 12)
-	lbl_energi_val.add_theme_color_override("font_color", Color(0.88, 0.95, 1.0))
+	lbl_energi_val.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	energi_row.add_child(lbl_energi_val)
 
 	# Baris Kebutuhan Hidup: Lapar (🍖), Haus (💧), Mood (😊)
@@ -460,44 +467,57 @@ func _buat_hud():
 		li.add_theme_font_size_override("font_size", 11)
 		hb.add_child(li)
 		var pb = ProgressBar.new()
-		pb.custom_minimum_size = Vector2(46, 8)
+		pb.custom_minimum_size = Vector2(46, 10)
 		pb.max_value = 100.0
 		pb.value = 90.0
 		pb.show_percentage = false
 		pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var bg_n = StyleBoxFlat.new()
-		bg_n.bg_color = Color(1.0, 1.0, 1.0, 0.10)
-		bg_n.set_corner_radius_all(4)
+		bg_n.bg_color = Color(0.90, 0.91, 0.93, 1.0)
+		bg_n.border_color = Color(0.08, 0.08, 0.10, 1.0)
+		bg_n.set_border_width_all(2)
+		bg_n.set_corner_radius_all(5)
 		pb.add_theme_stylebox_override("background", bg_n)
 		var fl = StyleBoxFlat.new()
 		fl.bg_color = col
-		fl.set_corner_radius_all(4)
+		fl.border_color = Color(0.08, 0.08, 0.10, 1.0)
+		fl.set_border_width_all(1)
+		fl.set_corner_radius_all(5)
 		pb.add_theme_stylebox_override("fill", fl)
 		hb.add_child(pb)
 		return [pb, fl, li]
 
-	var r_lap = _buat_mini_bar.call("🍖", Color(1.0, 0.62, 0.22, 1.0))
+	var r_lap = _buat_mini_bar.call("🍖", Color(0.98, 0.57, 0.24, 1.0))
 	bar_lapar = r_lap[0]; fill_lapar = r_lap[1]
-	var r_hau = _buat_mini_bar.call("💧", Color(0.24, 0.78, 1.0, 1.0))
+	var r_hau = _buat_mini_bar.call("💧", Color(0.22, 0.74, 0.97, 1.0))
 	bar_haus = r_hau[0]; fill_haus = r_hau[1]
-	var r_moo = _buat_mini_bar.call("😊", Color(0.95, 0.42, 0.78, 1.0))
+	var r_moo = _buat_mini_bar.call("😊", Color(0.96, 0.45, 0.71, 1.0))
 	bar_mood = r_moo[0]; fill_mood = r_moo[1]; lbl_mood_ico = r_moo[2]
 
-	# Tombol Menu Pause (☰) di pojok kanan kartu profil kiri
+	# Tombol Menu Pause (☰) Kuning Komik + garis tinta hitam
 	var btn_menu = Button.new()
 	btn_menu.text = " ☰ "
 	btn_menu.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	btn_menu.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var ms = StyleBoxFlat.new()
-	ms.bg_color = Color(1, 1, 1, 0.10)
+	ms.bg_color = Color(1.0, 0.85, 0.24, 1.0)
+	ms.border_color = Color(0.08, 0.08, 0.10, 1.0)
+	ms.set_border_width_all(2)
 	ms.set_corner_radius_all(8)
+	ms.shadow_color = Color(0.08, 0.08, 0.10, 1.0)
+	ms.shadow_size = 1
+	ms.shadow_offset = Vector2(3, 3)
 	ms.content_margin_left = 8
 	ms.content_margin_right = 8
 	ms.content_margin_top = 4
 	ms.content_margin_bottom = 4
 	btn_menu.add_theme_stylebox_override("normal", ms)
+	btn_menu.add_theme_stylebox_override("hover", ms)
+	btn_menu.add_theme_stylebox_override("pressed", ms)
 	btn_menu.add_theme_font_size_override("font_size", 16)
-	btn_menu.add_theme_color_override("font_color", Color(0.95, 0.96, 1.0))
+	btn_menu.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
+	btn_menu.add_theme_color_override("font_hover_color", Color(0.08, 0.08, 0.10))
+	btn_menu.add_theme_color_override("font_pressed_color", Color(0.08, 0.08, 0.10))
 	btn_menu.pressed.connect(func():
 		if main_menu != null and main_menu.has_method("buka_menu"):
 			main_menu.buka_menu(true)
@@ -520,10 +540,10 @@ func _buat_hud():
 	hbox_kanan.add_theme_constant_override("separation", 12)
 	hud_layer.add_child(hbox_kanan)
 
-	# Kartu Saldo (aksen hijau emerald)
+	# Kartu Saldo (Komik Hijau Lime #D9F99D + tinta hitam)
 	card_uang = PanelContainer.new()
 	card_uang.custom_minimum_size = Vector2(150, 0)
-	card_uang.add_theme_stylebox_override("panel", _buat_glass_style(Color(0.22, 0.92, 0.56, 0.95)))
+	card_uang.add_theme_stylebox_override("panel", _buat_glass_style(Color(0.85, 0.98, 0.62, 1.0)))
 	hbox_kanan.add_child(card_uang)
 
 	var v_uang = VBoxContainer.new()
@@ -531,20 +551,20 @@ func _buat_hud():
 	card_uang.add_child(v_uang)
 
 	var t_uang = Label.new()
-	t_uang.text = "SALDO"
+	t_uang.text = "💰 SALDO"
 	t_uang.add_theme_font_size_override("font_size", 10)
-	t_uang.add_theme_color_override("font_color", Color(0.58, 0.72, 0.65))
+	t_uang.add_theme_color_override("font_color", Color(0.14, 0.24, 0.12))
 	v_uang.add_child(t_uang)
 
 	lbl_uang = Label.new()
 	lbl_uang.add_theme_font_size_override("font_size", 19)
-	lbl_uang.add_theme_color_override("font_color", Color(0.95, 1.0, 0.97))
+	lbl_uang.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	v_uang.add_child(lbl_uang)
 
-	# Kartu Subscribers (aksen pink-merah streamer)
+	# Kartu Subscribers (Komik Pink Pastel #FBCFE8 + tinta hitam)
 	card_subs = PanelContainer.new()
 	card_subs.custom_minimum_size = Vector2(140, 0)
-	card_subs.add_theme_stylebox_override("panel", _buat_glass_style(Color(1.0, 0.28, 0.56, 0.95)))
+	card_subs.add_theme_stylebox_override("panel", _buat_glass_style(Color(0.98, 0.81, 0.91, 1.0)))
 	hbox_kanan.add_child(card_subs)
 
 	var v_subs = VBoxContainer.new()
@@ -552,14 +572,14 @@ func _buat_hud():
 	card_subs.add_child(v_subs)
 
 	var t_subs = Label.new()
-	t_subs.text = "SUBSCRIBERS"
+	t_subs.text = "❤️ SUBSCRIBERS"
 	t_subs.add_theme_font_size_override("font_size", 10)
-	t_subs.add_theme_color_override("font_color", Color(0.85, 0.58, 0.68))
+	t_subs.add_theme_color_override("font_color", Color(0.45, 0.12, 0.24))
 	v_subs.add_child(t_subs)
 
 	lbl_subs = Label.new()
 	lbl_subs.add_theme_font_size_override("font_size", 19)
-	lbl_subs.add_theme_color_override("font_color", Color(1.0, 0.94, 0.97))
+	lbl_subs.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	v_subs.add_child(lbl_subs)
 
 func _format_angka(n: int) -> String:

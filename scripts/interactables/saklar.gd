@@ -44,10 +44,13 @@ func _ready():
 	)
 
 	var style = StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.09, 0.14, 0.85)
-	style.border_color = Color(0.3, 0.82, 1.0, 0.8)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(12)
+	style.bg_color = Color(1.0, 0.85, 0.24, 1.0)
+	style.border_color = Color(0.08, 0.08, 0.10, 1.0)
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(14)
+	style.shadow_color = Color(0.08, 0.08, 0.10, 1.0)
+	style.shadow_size = 1
+	style.shadow_offset = Vector2(4, 4)
 	style.content_margin_left = 18
 	style.content_margin_right = 18
 	style.content_margin_top = 8
@@ -59,8 +62,8 @@ func _ready():
 	label_info.text = "[E] Matikan Lampu"
 	label_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label_info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label_info.add_theme_font_size_override("font_size", 18)
-	label_info.add_theme_color_override("font_color", Color(1, 1, 1))
+	label_info.add_theme_font_size_override("font_size", 16)
+	label_info.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	ui_panel.add_child(label_info)
 
 	# 1. Setup lampu_neon (gelombang detak jantung - warna merah/ungu neon)

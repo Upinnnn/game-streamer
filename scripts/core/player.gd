@@ -81,31 +81,35 @@ func _buat_joystick_ui():
 	joy_base.gui_input.connect(_on_joy_input)
 	joy_layer.add_child(joy_base)
 
-	# Lingkaran Luar Joystick (Glassmorphism)
+	# Lingkaran Luar Joystick (Gaya Komik: krem terang + garis tinta hitam 3px + bayangan tegas)
 	joy_ring = PanelContainer.new()
 	joy_ring.set_anchors_preset(Control.PRESET_FULL_RECT)
 	joy_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var rs = StyleBoxFlat.new()
-	rs.bg_color = Color(0.06, 0.08, 0.14, 0.45)
-	rs.border_color = Color(0.35, 0.85, 1.0, 0.65)
+	rs.bg_color = Color(1.0, 0.99, 0.95, 0.78)
+	rs.border_color = Color(0.08, 0.08, 0.10, 1.0)
 	rs.set_border_width_all(3)
 	rs.set_corner_radius_all(72)
+	rs.shadow_color = Color(0.08, 0.08, 0.10, 1.0)
+	rs.shadow_size = 1
+	rs.shadow_offset = Vector2(4, 4)
 	joy_ring.add_theme_stylebox_override("panel", rs)
 	joy_base.add_child(joy_ring)
 
-	# Tombol Tengah (Knob)
+	# Tombol Tengah (Knob Kuning Komik)
 	joy_knob = PanelContainer.new()
 	joy_knob.custom_minimum_size = Vector2(56, 56)
 	joy_knob.size = Vector2(56, 56)
 	joy_knob.position = Vector2(44, 44)
 	joy_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ks = StyleBoxFlat.new()
-	ks.bg_color = Color(0.92, 0.96, 1.0, 0.82)
-	ks.border_color = Color(0.32, 0.88, 1.0, 1.0)
+	ks.bg_color = Color(1.0, 0.85, 0.24, 1.0)
+	ks.border_color = Color(0.08, 0.08, 0.10, 1.0)
 	ks.set_border_width_all(3)
 	ks.set_corner_radius_all(28)
-	ks.shadow_color = Color(0, 0, 0, 0.45)
-	ks.shadow_size = 8
+	ks.shadow_color = Color(0.08, 0.08, 0.10, 1.0)
+	ks.shadow_size = 1
+	ks.shadow_offset = Vector2(3, 3)
 	joy_knob.add_theme_stylebox_override("panel", ks)
 	joy_base.add_child(joy_knob)
 
@@ -144,11 +148,15 @@ func _buat_joystick_ui():
 	bar_stamina_lari.show_percentage = false
 	bar_stamina_lari.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bg_sl = StyleBoxFlat.new()
-	bg_sl.bg_color = Color(0.08, 0.10, 0.16, 0.85)
+	bg_sl.bg_color = Color(1.0, 0.99, 0.95, 1.0)
+	bg_sl.border_color = Color(0.08, 0.08, 0.10, 1.0)
+	bg_sl.set_border_width_all(2)
 	bg_sl.set_corner_radius_all(5)
 	bar_stamina_lari.add_theme_stylebox_override("background", bg_sl)
 	fill_stamina_lari = StyleBoxFlat.new()
-	fill_stamina_lari.bg_color = Color(0.30, 0.92, 0.56, 1.0)
+	fill_stamina_lari.bg_color = Color(0.13, 0.77, 0.37, 1.0)
+	fill_stamina_lari.border_color = Color(0.08, 0.08, 0.10, 1.0)
+	fill_stamina_lari.set_border_width_all(1)
 	fill_stamina_lari.set_corner_radius_all(5)
 	bar_stamina_lari.add_theme_stylebox_override("fill", fill_stamina_lari)
 	joy_layer.add_child(bar_stamina_lari)
@@ -162,18 +170,17 @@ func _update_style_btn_lari():
 	btn_lari.text = "🚶" if mode_lari_toggle == 0 else ("🏃" if mode_lari_toggle == 1 else "⚡")
 	var sb = StyleBoxFlat.new()
 	if mode_lari_toggle == 2:
-		sb.bg_color = Color(0.98, 0.45, 0.12, 0.94)
-		sb.border_color = Color(1.0, 0.88, 0.42, 1.0)
+		sb.bg_color = Color(0.98, 0.57, 0.24, 1.0)
 	elif mode_lari_toggle == 1:
-		sb.bg_color = Color(0.18, 0.68, 0.92, 0.90)
-		sb.border_color = Color(0.55, 0.95, 1.0, 1.0)
+		sb.bg_color = Color(0.22, 0.74, 0.97, 1.0)
 	else:
-		sb.bg_color = Color(0.08, 0.11, 0.18, 0.72)
-		sb.border_color = Color(0.35, 0.85, 1.0, 0.65)
+		sb.bg_color = Color(1.0, 0.99, 0.95, 1.0)
+	sb.border_color = Color(0.08, 0.08, 0.10, 1.0)
 	sb.set_border_width_all(3)
 	sb.set_corner_radius_all(30)
-	sb.shadow_color = Color(0, 0, 0, 0.40)
-	sb.shadow_size = 8
+	sb.shadow_color = Color(0.08, 0.08, 0.10, 1.0)
+	sb.shadow_size = 1
+	sb.shadow_offset = Vector2(4, 4)
 	btn_lari.add_theme_stylebox_override("normal", sb)
 	btn_lari.add_theme_stylebox_override("hover", sb)
 	btn_lari.add_theme_stylebox_override("pressed", sb)

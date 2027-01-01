@@ -131,7 +131,10 @@ func _buat_ui():
 	ui_prompt.offset_bottom = -32
 	ui_prompt.visible = false
 	ui_prompt.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	ui_prompt.add_theme_stylebox_override("panel", _st(Color(0.08, 0.09, 0.14, 0.88), Color(0.32, 0.92, 0.62, 0.88)))
+	var sp_s = _st(Color(1.0, 0.85, 0.24, 1.0), Color(0.08, 0.08, 0.10, 1.0))
+	sp_s.set_border_width_all(3); sp_s.set_corner_radius_all(14)
+	sp_s.shadow_color = Color(0.08, 0.08, 0.10, 1.0); sp_s.shadow_size = 1; sp_s.shadow_offset = Vector2(4, 4)
+	ui_prompt.add_theme_stylebox_override("panel", sp_s)
 	ui_prompt.gui_input.connect(func(ev):
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			if sedang_duduk:
@@ -146,7 +149,7 @@ func _buat_ui():
 	lbl_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_prompt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl_prompt.add_theme_font_size_override("font_size", 16)
-	lbl_prompt.add_theme_color_override("font_color", Color(1, 1, 1))
+	lbl_prompt.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	ui_prompt.add_child(lbl_prompt)
 
 func _duduk_main_game():

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfw0kidygv2g7"
-path="res://.godot/imported/rt_joko_batik_6.jpg-342c6ac0020416cf2dd01e6a832a39eb.ctex"
+path.s3tc="res://.godot/imported/rt_joko_batik_6.jpg-342c6ac0020416cf2dd01e6a832a39eb.s3tc.ctex"
+path.etc2="res://.godot/imported/rt_joko_batik_6.jpg-342c6ac0020416cf2dd01e6a832a39eb.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "299a1172a1504c9622549b0b1aa82563"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/rt_joko_batik_6.jpg"
-dest_files=["res://.godot/imported/rt_joko_batik_6.jpg-342c6ac0020416cf2dd01e6a832a39eb.ctex"]
+dest_files=["res://.godot/imported/rt_joko_batik_6.jpg-342c6ac0020416cf2dd01e6a832a39eb.s3tc.ctex", "res://.godot/imported/rt_joko_batik_6.jpg-342c6ac0020416cf2dd01e6a832a39eb.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -43,4 +45,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

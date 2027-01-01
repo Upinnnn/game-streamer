@@ -1582,12 +1582,15 @@ func _buat_kamera_luar():
 	cam_luar.rotation_degrees = Vector3(-34.0, 32.0, 0.0)
 	add_child(cam_luar)
 
-func _st(bg: Color, border: Color, rad: int = 12, bw: int = 2, ph: int = 16, pv: int = 8) -> StyleBoxFlat:
+func _st(bg: Color, _border: Color = Color(0.08, 0.08, 0.10, 1.0), rad: int = 12, bw: int = 3, ph: int = 16, pv: int = 8) -> StyleBoxFlat:
 	var s = StyleBoxFlat.new()
 	s.bg_color = bg
-	s.border_color = border
-	s.set_border_width_all(bw)
+	s.border_color = Color(0.08, 0.08, 0.10, 1.0)
+	s.set_border_width_all(max(bw, 2))
 	s.set_corner_radius_all(rad)
+	s.shadow_color = Color(0.08, 0.08, 0.10, 1.0)
+	s.shadow_size = 1
+	s.shadow_offset = Vector2(4, 4)
 	s.content_margin_left = ph
 	s.content_margin_right = ph
 	s.content_margin_top = pv
@@ -1611,7 +1614,7 @@ func _buat_ui():
 	ui_prompt.offset_bottom = -32
 	ui_prompt.visible = false
 	ui_prompt.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	ui_prompt.add_theme_stylebox_override("panel", _st(Color(0.08, 0.09, 0.14, 0.90), Color(1.0, 0.80, 0.28, 0.90)))
+	ui_prompt.add_theme_stylebox_override("panel", _st(Color(1.0, 0.85, 0.24, 1.0), Color(0.08, 0.08, 0.10, 1.0), 14, 3, 18, 8))
 	ui_prompt.gui_input.connect(func(ev):
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			_jalankan_aksi_aktif()
@@ -1623,10 +1626,10 @@ func _buat_ui():
 	lbl_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_prompt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl_prompt.add_theme_font_size_override("font_size", 16)
-	lbl_prompt.add_theme_color_override("font_color", Color(1, 1, 1))
+	lbl_prompt.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	ui_prompt.add_child(lbl_prompt)
 
-	# 2. Jendela Menu Warkop / RudiTech Store
+	# 2. Jendela Menu Toko (Gaya Komik Kertas Krem #FFFDF2 + tinta hitam 3px!)
 	win_toko = PanelContainer.new()
 	win_toko.anchor_left = 0.5
 	win_toko.anchor_right = 0.5
@@ -1637,9 +1640,7 @@ func _buat_ui():
 	win_toko.offset_top = -225
 	win_toko.offset_bottom = 225
 	win_toko.visible = false
-	var ws = _st(Color(0.07, 0.08, 0.13, 0.96), Color(0.32, 0.90, 0.62, 0.85), 16, 2, 18, 14)
-	ws.shadow_color = Color(0, 0, 0, 0.65)
-	ws.shadow_size = 24
+	var ws = _st(Color(1.0, 0.992, 0.949, 1.0), Color(0.08, 0.08, 0.10, 1.0), 18, 3, 18, 14)
 	win_toko.add_theme_stylebox_override("panel", ws)
 	ui_layer.add_child(win_toko)
 
@@ -1654,29 +1655,31 @@ func _buat_ui():
 	lbl_toko_title.text = "WARKOP MBAK YANTI"
 	lbl_toko_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_toko_title.add_theme_font_size_override("font_size", 17)
+	lbl_toko_title.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	head.add_child(lbl_toko_title)
 
 	lbl_toko_saldo = Label.new()
 	lbl_toko_saldo.text = "Rp 50.000"
 	lbl_toko_saldo.add_theme_font_size_override("font_size", 13)
-	lbl_toko_saldo.add_theme_color_override("font_color", Color(0.45, 1.0, 0.68))
+	lbl_toko_saldo.add_theme_color_override("font_color", Color(0.10, 0.45, 0.22))
 	head.add_child(lbl_toko_saldo)
 
 	var btn_c = Button.new()
 	btn_c.text = " ✕ "
-	btn_c.add_theme_stylebox_override("normal", _st(Color(0.24, 0.12, 0.16, 0.9), Color(1, 0.35, 0.45, 0.5), 8, 1, 10, 4))
+	btn_c.add_theme_stylebox_override("normal", _st(Color(1.0, 0.35, 0.37, 1.0), Color(0.08, 0.08, 0.10, 1.0), 8, 2, 10, 4))
+	btn_c.add_theme_color_override("font_color", Color(1, 1, 1))
 	btn_c.pressed.connect(_tutup_toko)
 	head.add_child(btn_c)
 
 	lbl_toko_status = Label.new()
 	lbl_toko_status.text = ""
 	lbl_toko_status.add_theme_font_size_override("font_size", 12)
-	lbl_toko_status.add_theme_color_override("font_color", Color(0.75, 0.85, 0.98))
+	lbl_toko_status.add_theme_color_override("font_color", Color(0.85, 0.32, 0.06))
 	v.add_child(lbl_toko_status)
 
 	var sep = ColorRect.new()
-	sep.custom_minimum_size = Vector2(0, 1)
-	sep.color = Color(1, 1, 1, 0.12)
+	sep.custom_minimum_size = Vector2(0, 3)
+	sep.color = Color(0.08, 0.08, 0.10, 1.0)
 	v.add_child(sep)
 
 	var sc = ScrollContainer.new()
@@ -1689,13 +1692,11 @@ func _buat_ui():
 	box_toko_item.add_theme_constant_override("separation", 8)
 	sc.add_child(box_toko_item)
 
-	# 3. Speech Bubble & Loading Bar di atas kepala Mas Ipit
+	# 3. Speech Bubble Komik di atas kepala Mas Ipit
 	bubble_ipit = PanelContainer.new()
 	bubble_ipit.visible = false
 	bubble_ipit.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bs = _st(Color(1.0, 0.98, 0.93, 0.96), Color(0.95, 0.58, 0.16, 0.95), 14, 2, 12, 7)
-	bs.shadow_color = Color(0, 0, 0, 0.35)
-	bs.shadow_size = 10
+	var bs = _st(Color(1.0, 0.992, 0.949, 1.0), Color(0.08, 0.08, 0.10, 1.0), 16, 3, 12, 7)
 	bubble_ipit.add_theme_stylebox_override("panel", bs)
 	ui_layer.add_child(bubble_ipit)
 
@@ -1732,13 +1733,11 @@ func _buat_ui():
 	bar_masak_ipit.add_theme_stylebox_override("fill", fill_bar)
 	bv.add_child(bar_masak_ipit)
 
-	# 3b. Speech Bubble di atas kepala Pak RT Joko
+	# 3b. Speech Bubble Komik di atas kepala Pak RT Joko
 	bubble_joko = PanelContainer.new()
 	bubble_joko.visible = false
 	bubble_joko.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bj = _st(Color(0.95, 0.97, 1.0, 0.96), Color(0.28, 0.56, 0.92, 0.95), 14, 2, 12, 7)
-	bj.shadow_color = Color(0, 0, 0, 0.35)
-	bj.shadow_size = 10
+	var bj = _st(Color(0.94, 0.98, 1.0, 1.0), Color(0.08, 0.08, 0.10, 1.0), 16, 3, 12, 7)
 	bubble_joko.add_theme_stylebox_override("panel", bj)
 	ui_layer.add_child(bubble_joko)
 
@@ -1752,13 +1751,11 @@ func _buat_ui():
 	lbl_bubble_joko.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bubble_joko.add_child(lbl_bubble_joko)
 
-	# 3b2. Bubble Ucapan Warga Komplek (shared 1 panel untuk 5 warga!)
+	# 3b2. Bubble Ucapan Warga Komplek (Komik)
 	bubble_warga = PanelContainer.new()
 	bubble_warga.visible = false
 	bubble_warga.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bw = _st(Color(0.97, 0.99, 0.96, 0.96), Color(0.24, 0.72, 0.44, 0.95), 14, 2, 12, 7)
-	bw.shadow_color = Color(0, 0, 0, 0.30)
-	bw.shadow_size = 8
+	var bw = _st(Color(1.0, 0.992, 0.949, 1.0), Color(0.08, 0.08, 0.10, 1.0), 16, 3, 12, 7)
 	bubble_warga.add_theme_stylebox_override("panel", bw)
 	ui_layer.add_child(bubble_warga)
 
@@ -1771,13 +1768,11 @@ func _buat_ui():
 	lbl_bubble_warga.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bubble_warga.add_child(lbl_bubble_warga)
 
-	# 3b3. Bubble Ucapan Bang Dedi (Ojol naik motor!)
+	# 3b3. Bubble Ucapan Bang Dedi (Ojol Komik)
 	bubble_ojol = PanelContainer.new()
 	bubble_ojol.visible = false
 	bubble_ojol.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bo = _st(Color(0.92, 0.99, 0.94, 0.96), Color(0.12, 0.72, 0.34, 0.95), 14, 2, 12, 7)
-	bo.shadow_color = Color(0, 0, 0, 0.30)
-	bo.shadow_size = 8
+	var bo = _st(Color(0.90, 1.0, 0.92, 1.0), Color(0.08, 0.08, 0.10, 1.0), 16, 3, 12, 7)
 	bubble_ojol.add_theme_stylebox_override("panel", bo)
 	ui_layer.add_child(bubble_ojol)
 
@@ -1790,12 +1785,10 @@ func _buat_ui():
 	lbl_bubble_ojol.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bubble_ojol.add_child(lbl_bubble_ojol)
 
-	# 3c. Bubble Pilihan & Ucapan melayang di atas kepala Rudi (bisa langsung di-tap / klik!)
+	# 3c. Bubble Pilihan & Ucapan Komik di atas kepala Rudi (krem kuning #FFF8D6 + tinta hitam!)
 	bubble_rudi = PanelContainer.new()
 	bubble_rudi.visible = false
-	var br = _st(Color(0.08, 0.11, 0.18, 0.94), Color(0.32, 0.90, 0.62, 0.92), 14, 2, 10, 8)
-	br.shadow_color = Color(0, 0, 0, 0.45)
-	br.shadow_size = 12
+	var br = _st(Color(1.0, 0.973, 0.84, 1.0), Color(0.08, 0.08, 0.10, 1.0), 16, 3, 10, 8)
 	bubble_rudi.add_theme_stylebox_override("panel", br)
 	ui_layer.add_child(bubble_rudi)
 
@@ -1809,7 +1802,7 @@ func _buat_ui():
 	lbl_bubble_rudi.autowrap_mode = TextServer.AUTOWRAP_WORD
 	lbl_bubble_rudi.custom_minimum_size = Vector2(190, 0)
 	lbl_bubble_rudi.add_theme_font_size_override("font_size", 13)
-	lbl_bubble_rudi.add_theme_color_override("font_color", Color(0.95, 1.0, 0.97))
+	lbl_bubble_rudi.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	lbl_bubble_rudi.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rv.add_child(lbl_bubble_rudi)
 
@@ -1936,13 +1929,13 @@ func _buat_ui():
 	panel_toast.offset_top = -22
 	panel_toast.offset_bottom = 22
 	panel_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel_toast.add_theme_stylebox_override("panel", _st(Color(0.08, 0.14, 0.18, 0.95), Color(0.32, 0.92, 0.65, 0.95), 12, 2, 14, 8))
+	panel_toast.add_theme_stylebox_override("panel", _st(Color(1.0, 0.85, 0.24, 1.0), Color(0.08, 0.08, 0.10, 1.0), 12, 3, 14, 8))
 	ui_layer.add_child(panel_toast)
 
 	lbl_toast = Label.new()
 	lbl_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_toast.add_theme_font_size_override("font_size", 13)
-	lbl_toast.add_theme_color_override("font_color", Color(0.94, 1.0, 0.96))
+	lbl_toast.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	panel_toast.add_child(lbl_toast)
 
 	# 4. Layar Fade Hitam Transisi Keluar / Masuk Rumah
@@ -2116,9 +2109,7 @@ func _tutup_toko():
 
 func _tambah_baris_toko(nama: String, desc: String, tombol: String, warna: Color, aksi: Callable, ikon_path: String = ""):
 	var card = PanelContainer.new()
-	var cs = _st(Color(0.11, 0.13, 0.20, 1.0), Color(1, 1, 1, 0.10), 10, 1, 12, 10)
-	cs.border_width_left = 4
-	cs.border_color = warna
+	var cs = _st(Color(1.0, 0.973, 0.84, 1.0), Color(0.08, 0.08, 0.10, 1.0), 12, 2, 12, 10)
 	card.add_theme_stylebox_override("panel", cs)
 	box_toko_item.add_child(card)
 
@@ -2150,21 +2141,25 @@ func _tambah_baris_toko(nama: String, desc: String, tombol: String, warna: Color
 	var l1 = Label.new()
 	l1.text = nama
 	l1.add_theme_font_size_override("font_size", 14)
+	l1.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	tv.add_child(l1)
 
 	var l2 = Label.new()
 	l2.text = desc
 	l2.autowrap_mode = TextServer.AUTOWRAP_WORD
 	l2.add_theme_font_size_override("font_size", 11)
-	l2.add_theme_color_override("font_color", Color(0.72, 0.78, 0.88))
+	l2.add_theme_color_override("font_color", Color(0.28, 0.30, 0.36))
 	tv.add_child(l2)
 
 	var b = Button.new()
 	b.text = " " + tombol + " "
 	b.custom_minimum_size = Vector2(115, 34)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	b.add_theme_stylebox_override("normal", _st(warna.darkened(0.35), warna, 8, 1, 8, 4))
-	b.add_theme_color_override("font_color", Color(1, 1, 1))
+	var bg_b = warna.lightened(0.18)
+	b.add_theme_stylebox_override("normal", _st(bg_b, Color(0.08, 0.08, 0.10, 1.0), 10, 2, 8, 4))
+	b.add_theme_stylebox_override("hover", _st(bg_b.lightened(0.12), Color(0.08, 0.08, 0.10, 1.0), 10, 2, 8, 4))
+	b.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
+	b.add_theme_color_override("font_hover_color", Color(0.08, 0.08, 0.10))
 	b.pressed.connect(aksi)
 	h.add_child(b)
 
@@ -2719,12 +2714,15 @@ func _ambil_dialog_joko(daftar: Array, kunci: String) -> String:
 func _tambah_tombol_rudi(teks: String, warna: Color, aksi: Callable):
 	var b = Button.new()
 	b.text = " " + teks + " "
-	b.custom_minimum_size = Vector2(155, 29)
+	b.custom_minimum_size = Vector2(155, 30)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.add_theme_font_size_override("font_size", 12)
-	b.add_theme_color_override("font_color", Color(1, 1, 1))
-	b.add_theme_stylebox_override("normal", _st(warna.darkened(0.42), warna, 10, 1, 10, 4))
-	b.add_theme_stylebox_override("hover", _st(warna.darkened(0.18), warna.lightened(0.15), 10, 1, 10, 4))
+	b.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
+	b.add_theme_color_override("font_hover_color", Color(0.08, 0.08, 0.10))
+	b.add_theme_color_override("font_pressed_color", Color(0.08, 0.08, 0.10))
+	var bg_btn = warna.lightened(0.22)
+	b.add_theme_stylebox_override("normal", _st(bg_btn, Color(0.08, 0.08, 0.10, 1.0), 10, 2, 10, 4))
+	b.add_theme_stylebox_override("hover", _st(bg_btn.lightened(0.12), Color(0.08, 0.08, 0.10, 1.0), 10, 2, 10, 4))
 	b.pressed.connect(aksi)
 	box_pilihan_rudi.add_child(b)
 
@@ -2735,7 +2733,7 @@ func _tambah_header_keakraban_rudi(nama_npc: String, npc_id: String):
 	lh.text = nama_npc + " • " + root_node.get_label_keakraban(npc_id)
 	lh.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lh.add_theme_font_size_override("font_size", 11)
-	lh.add_theme_color_override("font_color", Color(1.0, 0.88, 0.56))
+	lh.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	box_pilihan_rudi.add_child(lh)
 	var prof: Dictionary = KEPRIBADIAN_NPC.get(npc_id, {})
 	if not prof.is_empty():
@@ -2743,7 +2741,7 @@ func _tambah_header_keakraban_rudi(nama_npc: String, npc_id: String):
 		lp.text = str(prof["sifat"]) + " • " + str(prof["kesulitan"])
 		lp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lp.add_theme_font_size_override("font_size", 10)
-		lp.add_theme_color_override("font_color", prof.get("warna", Color(0.8, 0.85, 0.92)))
+		lp.add_theme_color_override("font_color", prof.get("warna", Color(0.2, 0.2, 0.25)).darkened(0.35))
 		box_pilihan_rudi.add_child(lp)
 
 func _tampil_pilihan_rudi():

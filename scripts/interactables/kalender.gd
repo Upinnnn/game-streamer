@@ -83,7 +83,9 @@ func _buat_ui():
 			if not menu_terbuka and not sedang_transisi:
 				_buka_menu()
 	)
-	ui_prompt.add_theme_stylebox_override("panel", _box_style(Color(0.08, 0.09, 0.14, 0.90), Color(0.95, 0.28, 0.35, 0.85), 12, 2, 16, 8))
+	var sp_k = _box_style(Color(1.0, 0.85, 0.24, 1.0), Color(0.08, 0.08, 0.10, 1.0), 14, 3, 16, 8)
+	sp_k.shadow_color = Color(0.08, 0.08, 0.10, 1.0); sp_k.shadow_size = 1; sp_k.shadow_offset = Vector2(4, 4)
+	ui_prompt.add_theme_stylebox_override("panel", sp_k)
 	ui_layer.add_child(ui_prompt)
 
 	var lp = Label.new()
@@ -91,7 +93,7 @@ func _buat_ui():
 	lp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lp.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lp.add_theme_font_size_override("font_size", 16)
-	lp.add_theme_color_override("font_color", Color(1, 1, 1))
+	lp.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	ui_prompt.add_child(lp)
 
 	# 2. POPUP KALENDER PUTIH-MERAH ASLI ALA KALENDER INDONESIA 2027!

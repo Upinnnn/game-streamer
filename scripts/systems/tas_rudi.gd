@@ -129,12 +129,15 @@ func _sfx(path: String):
 		sfx.stream = st
 		sfx.play()
 
-func _st(bg: Color, border: Color = Color(1, 1, 1, 0.12), rad: int = 12, bw: int = 1, ph: int = 12, pv: int = 8) -> StyleBoxFlat:
+func _st(bg: Color, _border: Color = Color(0.08, 0.08, 0.10, 1.0), rad: int = 12, bw: int = 3, ph: int = 12, pv: int = 8) -> StyleBoxFlat:
 	var s = StyleBoxFlat.new()
 	s.bg_color = bg
-	s.border_color = border
-	s.set_border_width_all(bw)
+	s.border_color = Color(0.08, 0.08, 0.10, 1.0)
+	s.set_border_width_all(max(bw, 2))
 	s.set_corner_radius_all(rad)
+	s.shadow_color = Color(0.08, 0.08, 0.10, 1.0)
+	s.shadow_size = 1
+	s.shadow_offset = Vector2(4, 4)
 	s.content_margin_left = ph
 	s.content_margin_right = ph
 	s.content_margin_top = pv
@@ -158,9 +161,9 @@ func _buat_ui():
 	btn_tas.offset_right = -100
 	btn_tas.offset_top = -90
 	btn_tas.offset_bottom = -22
-	btn_tas.add_theme_stylebox_override("normal", _st(Color(0.08, 0.09, 0.14, 0.85), Color(0.32, 0.84, 1.0, 0.85), 18, 2, 8, 8))
-	btn_tas.add_theme_stylebox_override("hover", _st(Color(0.14, 0.17, 0.26, 0.96), Color(0.48, 0.92, 1.0, 1.0), 18, 2, 8, 8))
-	btn_tas.add_theme_stylebox_override("pressed", _st(Color(0.11, 0.14, 0.20, 0.98), Color(0.48, 0.92, 1.0, 1.0), 18, 2, 8, 8))
+	btn_tas.add_theme_stylebox_override("normal", _st(Color(0.22, 0.74, 0.97, 1.0), Color(0.08, 0.08, 0.10, 1.0), 16, 3, 8, 8))
+	btn_tas.add_theme_stylebox_override("hover", _st(Color(0.38, 0.82, 1.0, 1.0), Color(0.08, 0.08, 0.10, 1.0), 16, 3, 8, 8))
+	btn_tas.add_theme_stylebox_override("pressed", _st(Color(0.18, 0.65, 0.90, 1.0), Color(0.08, 0.08, 0.10, 1.0), 16, 3, 8, 8))
 	btn_tas.pressed.connect(toggle_tas)
 	ui_layer.add_child(btn_tas)
 
@@ -181,7 +184,7 @@ func _buat_ui():
 	badge_p.position = Vector2(44, -6)
 	badge_p.custom_minimum_size = Vector2(24, 24)
 	badge_p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	badge_p.add_theme_stylebox_override("panel", _st(Color(0.18, 0.68, 0.95, 1.0), Color(0.06, 0.08, 0.12, 1.0), 12, 2, 4, 1))
+	badge_p.add_theme_stylebox_override("panel", _st(Color(1.0, 0.35, 0.37, 1.0), Color(0.08, 0.08, 0.10, 1.0), 12, 2, 4, 1))
 	btn_tas.add_child(badge_p)
 
 	lbl_badge_qty = Label.new()
@@ -204,9 +207,7 @@ func _buat_ui():
 	win_tas.offset_top = -215
 	win_tas.offset_bottom = 215
 	win_tas.visible = false
-	var ws = _st(Color(0.07, 0.08, 0.13, 0.96), Color(0.32, 0.84, 1.0, 0.85), 18, 2, 18, 14)
-	ws.shadow_color = Color(0, 0, 0, 0.65)
-	ws.shadow_size = 24
+	var ws = _st(Color(1.0, 0.992, 0.949, 1.0), Color(0.08, 0.08, 0.10, 1.0), 18, 3, 18, 14)
 	win_tas.add_theme_stylebox_override("panel", ws)
 	ui_layer.add_child(win_tas)
 
@@ -230,13 +231,13 @@ func _buat_ui():
 	h_title.text = "TAS BACKPACK RUDI"
 	h_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h_title.add_theme_font_size_override("font_size", 17)
-	h_title.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
+	h_title.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	head.add_child(h_title)
 
 	var btn_close = Button.new()
 	btn_close.text = " ✕ "
-	btn_close.add_theme_stylebox_override("normal", _st(Color(0.22, 0.12, 0.16, 0.9), Color(1, 0.35, 0.45, 0.4), 8, 1, 10, 4))
-	btn_close.add_theme_stylebox_override("hover", _st(Color(0.86, 0.18, 0.26, 1.0), Color(1, 0.45, 0.55, 1.0), 8, 1, 10, 4))
+	btn_close.add_theme_stylebox_override("normal", _st(Color(1.0, 0.35, 0.37, 1.0), Color(0.08, 0.08, 0.10, 1.0), 8, 2, 10, 4))
+	btn_close.add_theme_stylebox_override("hover", _st(Color(1.0, 0.45, 0.47, 1.0), Color(0.08, 0.08, 0.10, 1.0), 8, 2, 10, 4))
 	btn_close.add_theme_color_override("font_color", Color(1, 1, 1))
 	btn_close.pressed.connect(paksa_tutup)
 	head.add_child(btn_close)
@@ -292,9 +293,7 @@ func _bangun_daftar_item():
 		ada = true
 		var info = KATALOG_ITEM[id_item]
 		var card = PanelContainer.new()
-		var cs = _st(Color(0.11, 0.13, 0.20, 1.0), Color(1, 1, 1, 0.10), 12, 1, 12, 10)
-		cs.border_width_left = 4
-		cs.border_color = info["warna"]
+		var cs = _st(Color(1.0, 0.973, 0.84, 1.0), Color(0.08, 0.08, 0.10, 1.0), 12, 2, 12, 10)
 		card.add_theme_stylebox_override("panel", cs)
 		grid_item.add_child(card)
 
@@ -335,14 +334,14 @@ func _bangun_daftar_item():
 		var ln = Label.new()
 		ln.text = info["nama"] + "  (x" + str(qty) + ")"
 		ln.add_theme_font_size_override("font_size", 14)
-		ln.add_theme_color_override("font_color", Color(1, 1, 1))
+		ln.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 		tv.add_child(ln)
 
 		var ld = Label.new()
 		ld.text = info["desc"]
 		ld.autowrap_mode = TextServer.AUTOWRAP_WORD
 		ld.add_theme_font_size_override("font_size", 11)
-		ld.add_theme_color_override("font_color", Color(0.72, 0.78, 0.88))
+		ld.add_theme_color_override("font_color", Color(0.28, 0.30, 0.36))
 		tv.add_child(ld)
 
 		if info["jenis"] != "kunci":
@@ -350,8 +349,9 @@ func _bangun_daftar_item():
 			b_use.text = " Pakai "
 			b_use.custom_minimum_size = Vector2(72, 34)
 			b_use.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			b_use.add_theme_stylebox_override("normal", _st(Color(0.18, 0.64, 0.38, 1.0), Color(0.4, 1.0, 0.65, 0.6), 8, 1, 10, 4))
-			b_use.add_theme_stylebox_override("hover", _st(Color(0.24, 0.78, 0.48, 1.0), Color(0.5, 1.0, 0.75, 0.9), 8, 1, 10, 4))
+			b_use.add_theme_stylebox_override("normal", _st(Color(0.29, 0.87, 0.50, 1.0), Color(0.08, 0.08, 0.10, 1.0), 10, 2, 10, 4))
+			b_use.add_theme_stylebox_override("hover", _st(Color(0.45, 0.94, 0.62, 1.0), Color(0.08, 0.08, 0.10, 1.0), 10, 2, 10, 4))
+			b_use.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 			b_use.add_theme_color_override("font_color", Color(1, 1, 1))
 			var item_k: String = id_item
 			b_use.pressed.connect(func(): _pakai_item(item_k))

@@ -69,10 +69,13 @@ func _buat_ui():
 	)
 
 	var style_p = StyleBoxFlat.new()
-	style_p.bg_color = Color(0.08, 0.09, 0.14, 0.85)
-	style_p.border_color = Color(0.95, 0.45, 0.95, 0.85)
-	style_p.set_border_width_all(2)
-	style_p.set_corner_radius_all(12)
+	style_p.bg_color = Color(1.0, 0.85, 0.24, 1.0)
+	style_p.border_color = Color(0.08, 0.08, 0.10, 1.0)
+	style_p.set_border_width_all(3)
+	style_p.set_corner_radius_all(14)
+	style_p.shadow_color = Color(0.08, 0.08, 0.10, 1.0)
+	style_p.shadow_size = 1
+	style_p.shadow_offset = Vector2(4, 4)
 	style_p.content_margin_left = 18
 	style_p.content_margin_right = 18
 	style_p.content_margin_top = 8
@@ -84,8 +87,8 @@ func _buat_ui():
 	lbl_p.text = "[E] Ganti Pakaian"
 	lbl_p.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_p.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl_p.add_theme_font_size_override("font_size", 18)
-	lbl_p.add_theme_color_override("font_color", Color(1, 1, 1))
+	lbl_p.add_theme_font_size_override("font_size", 16)
+	lbl_p.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	ui_prompt.add_child(lbl_p)
 
 	# 2. Panel Menu Lemari Pakaian di sisi kanan layar

@@ -123,9 +123,13 @@ func _buat_ui_hp():
 	btn_toggle_hp.offset_right = -20
 	btn_toggle_hp.offset_top = -90
 	btn_toggle_hp.offset_bottom = -22
-	btn_toggle_hp.add_theme_stylebox_override("normal", _st(Color(0.08, 0.09, 0.14, 0.85), Color(0.95, 0.76, 0.30, 0.85), 18, 2, 8, 8))
-	btn_toggle_hp.add_theme_stylebox_override("hover", _st(Color(0.15, 0.17, 0.25, 0.96), Color(1.0, 0.86, 0.45, 1.0), 18, 2, 8, 8))
-	btn_toggle_hp.add_theme_stylebox_override("pressed", _st(Color(0.12, 0.14, 0.20, 0.98), Color(1.0, 0.86, 0.45, 1.0), 18, 2, 8, 8))
+	var hp_sn = _st(Color(1.0, 0.85, 0.24, 1.0), Color(0.08, 0.08, 0.10, 1.0), 16, 3, 8, 8)
+	hp_sn.shadow_color = Color(0.08, 0.08, 0.10, 1.0); hp_sn.shadow_size = 1; hp_sn.shadow_offset = Vector2(4, 4)
+	var hp_sh = _st(Color(1.0, 0.91, 0.42, 1.0), Color(0.08, 0.08, 0.10, 1.0), 16, 3, 8, 8)
+	hp_sh.shadow_color = Color(0.08, 0.08, 0.10, 1.0); hp_sh.shadow_size = 1; hp_sh.shadow_offset = Vector2(4, 4)
+	btn_toggle_hp.add_theme_stylebox_override("normal", hp_sn)
+	btn_toggle_hp.add_theme_stylebox_override("hover", hp_sh)
+	btn_toggle_hp.add_theme_stylebox_override("pressed", hp_sh)
 	btn_toggle_hp.pressed.connect(toggle_hp)
 	ui_layer.add_child(btn_toggle_hp)
 

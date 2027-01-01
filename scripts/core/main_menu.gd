@@ -86,12 +86,15 @@ func _play_click():
 		sfx.stream = st
 		sfx.play()
 
-func _st(bg: Color, border: Color = Color(1, 1, 1, 0.12), rad: int = 12, bw: int = 1, ph: int = 14, pv: int = 10) -> StyleBoxFlat:
+func _st(bg: Color, _border: Color = Color(0.08, 0.08, 0.10, 1.0), rad: int = 12, bw: int = 3, ph: int = 14, pv: int = 10) -> StyleBoxFlat:
 	var s = StyleBoxFlat.new()
 	s.bg_color = bg
-	s.border_color = border
-	s.set_border_width_all(bw)
+	s.border_color = Color(0.08, 0.08, 0.10, 1.0)
+	s.set_border_width_all(max(bw, 2))
 	s.set_corner_radius_all(rad)
+	s.shadow_color = Color(0.08, 0.08, 0.10, 1.0)
+	s.shadow_size = 1
+	s.shadow_offset = Vector2(4, 4)
 	s.content_margin_left = ph
 	s.content_margin_right = ph
 	s.content_margin_top = pv
@@ -102,15 +105,13 @@ func _buat_tombol_menu(parent: Control, path_ikon: String, judul: String, sub: S
 	var btn = Button.new()
 	btn.custom_minimum_size = Vector2(0, 56 if sub != "" else 48)
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var sn = _st(Color(0.09, 0.10, 0.16, 0.92), Color(1, 1, 1, 0.10), 12, 1, 12, 8)
-	sn.border_width_left = 4
-	sn.border_color = accent
-	var sh = _st(Color(0.15, 0.17, 0.26, 0.98), accent, 12, 1, 12, 8)
-	sh.border_width_left = 5
+	var bg_col = accent.lightened(0.25)
+	var sn = _st(bg_col, Color(0.08, 0.08, 0.10, 1.0), 12, 3, 12, 8)
+	var sh = _st(bg_col.lightened(0.12), Color(0.08, 0.08, 0.10, 1.0), 12, 3, 12, 8)
 	btn.add_theme_stylebox_override("normal", sn)
 	btn.add_theme_stylebox_override("hover", sh)
 	btn.add_theme_stylebox_override("pressed", sh)
-	btn.add_theme_stylebox_override("disabled", _st(Color(0.07, 0.08, 0.12, 0.55), Color(1, 1, 1, 0.05), 12, 1, 12, 8))
+	btn.add_theme_stylebox_override("disabled", _st(Color(0.82, 0.84, 0.88, 0.7), Color(0.08, 0.08, 0.10, 0.6), 12, 2, 12, 8))
 	btn.pressed.connect(func():
 		_play_click()
 		aksi.call()
@@ -148,7 +149,7 @@ func _buat_tombol_menu(parent: Control, path_ikon: String, judul: String, sub: S
 	var l1 = Label.new()
 	l1.text = judul
 	l1.add_theme_font_size_override("font_size", 15)
-	l1.add_theme_color_override("font_color", Color(0.96, 0.97, 1.0))
+	l1.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	l1.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tv.add_child(l1)
 
@@ -157,7 +158,7 @@ func _buat_tombol_menu(parent: Control, path_ikon: String, judul: String, sub: S
 		l2 = Label.new()
 		l2.text = sub
 		l2.add_theme_font_size_override("font_size", 11)
-		l2.add_theme_color_override("font_color", Color(0.66, 0.74, 0.88))
+		l2.add_theme_color_override("font_color", Color(0.18, 0.20, 0.26))
 		l2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tv.add_child(l2)
 
@@ -187,9 +188,7 @@ func _buat_ui():
 	# ==========================================================
 	var left_card = PanelContainer.new()
 	left_card.custom_minimum_size = Vector2(345, 0)
-	var ls = _st(Color(0.06, 0.07, 0.11, 0.92), Color(1.0, 0.82, 0.25, 0.35), 18, 2, 20, 18)
-	ls.shadow_color = Color(0, 0, 0, 0.65)
-	ls.shadow_size = 24
+	var ls = _st(Color(1.0, 0.992, 0.949, 1.0), Color(0.08, 0.08, 0.10, 1.0), 18, 3, 20, 18)
 	left_card.add_theme_stylebox_override("panel", ls)
 	main_hbox.add_child(left_card)
 
@@ -223,18 +222,20 @@ func _buat_ui():
 	var l_game = Label.new()
 	l_game.text = "BECOME A STREAMER"
 	l_game.add_theme_font_size_override("font_size", 20)
-	l_game.add_theme_color_override("font_color", Color(1, 0.96, 0.86))
+	l_game.add_theme_color_override("font_color", Color(1.0, 0.85, 0.24))
+	l_game.add_theme_color_override("font_outline_color", Color(0.08, 0.08, 0.10))
+	l_game.add_theme_constant_override("outline_size", 5)
 	title_v.add_child(l_game)
 
 	var l_dev = Label.new()
-	l_dev.text = "by U-STUDIO  •  v1.0"
+	l_dev.text = "by U-STUDIO  •  EDISI KOMIK"
 	l_dev.add_theme_font_size_override("font_size", 11)
-	l_dev.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35))
+	l_dev.add_theme_color_override("font_color", Color(0.85, 0.26, 0.18))
 	title_v.add_child(l_dev)
 
 	var sep = ColorRect.new()
-	sep.custom_minimum_size = Vector2(0, 1)
-	sep.color = Color(1, 1, 1, 0.12)
+	sep.custom_minimum_size = Vector2(0, 3)
+	sep.color = Color(0.08, 0.08, 0.10, 1.0)
 	lv.add_child(sep)
 
 	var sc_btn = ScrollContainer.new()

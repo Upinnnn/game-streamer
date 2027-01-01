@@ -407,7 +407,9 @@ func _buat_ui():
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			_buka_pc_interaksi()
 	)
-	ui_prompt.add_theme_stylebox_override("panel", _box_style(Color(0.06, 0.07, 0.12, 0.90), Color(0.32, 0.85, 1.0, 0.85), 12, 2, 16, 8))
+	var sp_pc = _box_style(Color(1.0, 0.85, 0.24, 1.0), Color(0.08, 0.08, 0.10, 1.0), 14, 3, 16, 8)
+	sp_pc.shadow_color = Color(0.08, 0.08, 0.10, 1.0); sp_pc.shadow_size = 1; sp_pc.shadow_offset = Vector2(4, 4)
+	ui_prompt.add_theme_stylebox_override("panel", sp_pc)
 	ui_layer.add_child(ui_prompt)
 
 	var lbl_p = Label.new()
@@ -415,7 +417,7 @@ func _buat_ui():
 	lbl_p.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_p.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl_p.add_theme_font_size_override("font_size", 16)
-	lbl_p.add_theme_color_override("font_color", Color(1, 1, 1))
+	lbl_p.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	ui_prompt.add_child(lbl_p)
 
 	# 2. FULL-SCREEN WINDOWS DESKTOP

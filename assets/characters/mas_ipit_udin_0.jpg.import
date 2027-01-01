@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c83ya2pmqq4pp"
-path="res://.godot/imported/mas_ipit_udin_0.jpg-a1947aa5470bedd0f4ce5a0c8d231149.ctex"
+path.s3tc="res://.godot/imported/mas_ipit_udin_0.jpg-a1947aa5470bedd0f4ce5a0c8d231149.s3tc.ctex"
+path.etc2="res://.godot/imported/mas_ipit_udin_0.jpg-a1947aa5470bedd0f4ce5a0c8d231149.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ee3484491167a0e3f0f11901d2bc88d6"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/mas_ipit_udin_0.jpg"
-dest_files=["res://.godot/imported/mas_ipit_udin_0.jpg-a1947aa5470bedd0f4ce5a0c8d231149.ctex"]
+dest_files=["res://.godot/imported/mas_ipit_udin_0.jpg-a1947aa5470bedd0f4ce5a0c8d231149.s3tc.ctex", "res://.godot/imported/mas_ipit_udin_0.jpg-a1947aa5470bedd0f4ce5a0c8d231149.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -43,4 +45,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

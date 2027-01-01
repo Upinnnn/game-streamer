@@ -63,10 +63,13 @@ func _ready():
 	)
 
 	style_prompt = StyleBoxFlat.new()
-	style_prompt.bg_color = Color(0.08, 0.09, 0.14, 0.85)
-	style_prompt.border_color = Color(0.75, 0.55, 1.0, 0.85)
-	style_prompt.set_border_width_all(2)
-	style_prompt.set_corner_radius_all(12)
+	style_prompt.bg_color = Color(1.0, 0.85, 0.24, 1.0)
+	style_prompt.border_color = Color(0.08, 0.08, 0.10, 1.0)
+	style_prompt.set_border_width_all(3)
+	style_prompt.set_corner_radius_all(14)
+	style_prompt.shadow_color = Color(0.08, 0.08, 0.10, 1.0)
+	style_prompt.shadow_size = 1
+	style_prompt.shadow_offset = Vector2(4, 4)
 	style_prompt.content_margin_left = 18
 	style_prompt.content_margin_right = 18
 	style_prompt.content_margin_top = 8
@@ -78,8 +81,8 @@ func _ready():
 	lbl_prompt.text = "[E] Tidur (Ganti Hari)"
 	lbl_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_prompt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl_prompt.add_theme_font_size_override("font_size", 18)
-	lbl_prompt.add_theme_color_override("font_color", Color(1, 1, 1))
+	lbl_prompt.add_theme_font_size_override("font_size", 16)
+	lbl_prompt.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	ui_prompt.add_child(lbl_prompt)
 
 	# 3. Layar Fade Hitam + Teks "Hari X - Selamat Pagi!"

@@ -183,12 +183,16 @@ func _on_dl_completed(result: int, response_code: int, _headers: PackedStringArr
 	panel_bg.visible = false
 	get_tree().reload_current_scene()
 
-func _st(bg: Color, border: Color, rad: int = 12, bw: int = 2, px: int = 16, py: int = 12) -> StyleBoxFlat:
+func _st(bg: Color, _border: Color = Color(0.08, 0.08, 0.10, 1.0), rad: int = 12, bw: int = 3, px: int = 16, py: int = 12) -> StyleBoxFlat:
 	var s = StyleBoxFlat.new()
 	s.bg_color = bg
-	s.border_color = border
+	s.border_color = Color(0.08, 0.08, 0.10, 1.0)
 	s.set_border_width_all(bw)
 	s.set_corner_radius_all(rad)
+	if bw > 0:
+		s.shadow_color = Color(0.08, 0.08, 0.10, 1.0)
+		s.shadow_size = 1
+		s.shadow_offset = Vector2(4, 4)
 	s.content_margin_left = px; s.content_margin_right = px
 	s.content_margin_top = py; s.content_margin_bottom = py
 	return s
@@ -209,7 +213,7 @@ func _buat_ui_updater():
 	card_upd.anchor_top = 0.5; card_upd.anchor_bottom = 0.5
 	card_upd.offset_left = -220; card_upd.offset_right = 220
 	card_upd.offset_top = -150; card_upd.offset_bottom = 150
-	card_upd.add_theme_stylebox_override("panel", _st(Color(0.08, 0.10, 0.16, 0.98), Color(0.32, 0.85, 1.0, 0.9), 18, 2, 22, 18))
+	card_upd.add_theme_stylebox_override("panel", _st(Color(1.0, 0.992, 0.949, 1.0), Color(0.08, 0.08, 0.10, 1.0), 18, 3, 22, 18))
 	panel_bg.add_child(card_upd)
 
 	var v = VBoxContainer.new()
@@ -219,14 +223,14 @@ func _buat_ui_updater():
 	lbl_title = Label.new()
 	lbl_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_title.add_theme_font_size_override("font_size", 18)
-	lbl_title.add_theme_color_override("font_color", Color(0.45, 0.94, 1.0))
+	lbl_title.add_theme_color_override("font_color", Color(0.92, 0.34, 0.05))
 	v.add_child(lbl_title)
 
 	lbl_info = Label.new()
 	lbl_info.autowrap_mode = TextServer.AUTOWRAP_WORD
 	lbl_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_info.add_theme_font_size_override("font_size", 13)
-	lbl_info.add_theme_color_override("font_color", Color(0.88, 0.92, 0.98))
+	lbl_info.add_theme_color_override("font_color", Color(0.10, 0.10, 0.14))
 	v.add_child(lbl_info)
 
 	bar_dl = ProgressBar.new()
@@ -234,14 +238,14 @@ func _buat_ui_updater():
 	bar_dl.max_value = 100.0
 	bar_dl.show_percentage = false
 	bar_dl.visible = false
-	bar_dl.add_theme_stylebox_override("background", _st(Color(0.15, 0.18, 0.26, 1.0), Color(0, 0, 0, 0), 7, 0, 0, 0))
-	bar_dl.add_theme_stylebox_override("fill", _st(Color(0.22, 0.90, 0.56, 1.0), Color(0, 0, 0, 0), 7, 0, 0, 0))
+	bar_dl.add_theme_stylebox_override("background", _st(Color(0.90, 0.91, 0.93, 1.0), Color(0.08, 0.08, 0.10, 1.0), 7, 2, 0, 0))
+	bar_dl.add_theme_stylebox_override("fill", _st(Color(0.29, 0.87, 0.50, 1.0), Color(0.08, 0.08, 0.10, 1.0), 7, 1, 0, 0))
 	v.add_child(bar_dl)
 
 	lbl_prog = Label.new()
 	lbl_prog.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_prog.add_theme_font_size_override("font_size", 12)
-	lbl_prog.add_theme_color_override("font_color", Color(0.65, 0.95, 0.78))
+	lbl_prog.add_theme_color_override("font_color", Color(0.08, 0.42, 0.22))
 	lbl_prog.visible = false
 	v.add_child(lbl_prog)
 
@@ -253,16 +257,16 @@ func _buat_ui_updater():
 	btn_download = Button.new()
 	btn_download.text = " ⬇ Update Sekarang "
 	btn_download.custom_minimum_size = Vector2(170, 40)
-	btn_download.add_theme_stylebox_override("normal", _st(Color(0.14, 0.65, 0.38, 1.0), Color(0.35, 0.96, 0.65, 1.0), 10, 2, 12, 6))
-	btn_download.add_theme_color_override("font_color", Color(1, 1, 1))
+	btn_download.add_theme_stylebox_override("normal", _st(Color(0.29, 0.87, 0.50, 1.0), Color(0.08, 0.08, 0.10, 1.0), 10, 3, 12, 6))
+	btn_download.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	btn_download.pressed.connect(_mulai_download_patch)
 	h.add_child(btn_download)
 
 	btn_nanti = Button.new()
 	btn_nanti.text = " Nanti Saja "
 	btn_nanti.custom_minimum_size = Vector2(120, 40)
-	btn_nanti.add_theme_stylebox_override("normal", _st(Color(0.18, 0.21, 0.30, 1.0), Color(0.45, 0.52, 0.68, 0.7), 10, 1, 12, 6))
-	btn_nanti.add_theme_color_override("font_color", Color(0.85, 0.90, 0.96))
+	btn_nanti.add_theme_stylebox_override("normal", _st(Color(1.0, 0.85, 0.24, 1.0), Color(0.08, 0.08, 0.10, 1.0), 10, 3, 12, 6))
+	btn_nanti.add_theme_color_override("font_color", Color(0.08, 0.08, 0.10))
 	btn_nanti.pressed.connect(func():
 		if not sedang_download:
 			panel_bg.visible = false
